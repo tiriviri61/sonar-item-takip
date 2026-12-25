@@ -17,6 +17,11 @@ internal partial class Dashboard: Ui {
  readonly string home;
  Book book;
  Reader reader;
+ Optics.StreamReader stream;
+ string[] lastLines;
+ string roster="";
+ bool fine;
+ int lastSample=-1, gapUntil;
  Run live;
  LocalPanel panel;
  RectI? area;
@@ -38,7 +43,7 @@ internal partial class Dashboard: Ui {
  bool active,busy,closing;
  int epoch,emptyFrames,offset;
  readonly Stopwatch watch=new Stopwatch();
- readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
+ readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(200)};
  readonly Grid work=GridOf();
  TextBlock duration,amount,signal;
  static string Num(decimal n){return n.ToString("N0",TR);}
@@ -69,24 +74,33 @@ internal partial class Dashboard: Ui {
   try{
    var a=File.ReadAllLines(ConfigFile);
    if(a.Length>0&&a[0]!=""){int[] p=a[0].Split(',').Select(Int32.Parse).ToArray();area=new RectI(p[0],p[1],p[2],p[3]);}
-   if(a.Length>1){new Reader(a[1]);pattern=a[1];}
-  }catch{area=null;pattern="";hint="Ayarlar okunamadı. Ekran alanını tekrar seç.";}
+   if(a.Length>1)pattern=a[1];
+   if(a.Length>2)roster=a[2];
+   fine=a.Length>3 && a[3]=="fine";
+   new Reader(pattern,roster);
+  }catch{area=null;pattern=roster="";fine=false;hint="Ayarlar okunamadı. Ekran alanını tekrar seç.";}
  }
  void WriteConfig(){
   RectI r=area.GetValueOrDefault();
   string spec=area.HasValue?String.Join(",",new[]{r.X,r.Y,r.Width,r.Height}):"";
-  File.WriteAllLines(ConfigFile,new[]{spec,pattern});
+  File.WriteAllLines(ConfigFile,new[]{spec,pattern,roster,fine?"fine":"fast"});
+ }
+ void ResetFrames(){
+  stream=active?new Optics.StreamReader(fine):null;
+  lastLines=null;lastSample=-1;emptyFrames=gapUntil=0;
+  if(reader!=null)reader.Reset();
  }
  int Seconds(){return offset+(int)watch.Elapsed.TotalSeconds;}
  void Pause(){
   epoch++;active=false;timer.Stop();watch.Stop();
+  ResetFrames();
   if(live!=null){book.Tick(live,Seconds());book.FlushCoverage(live);}
   BreakMeter();
  }
  void Go(){
   if(active){Pause();warning="";hint="";Render();return;}
   if(!area.HasValue){SelectArea();return;}
-  reader=new Reader(pattern);
+  reader=new Reader(pattern,roster);
   var prompt=new FarmPrompt(book,live){Owner=this};
   prompt.ShowDialog();
   if(prompt.Result==null){
@@ -96,7 +110,7 @@ internal partial class Dashboard: Ui {
   if(prompt.Result!=live){live=prompt.Result;watch.Reset();offset=0;}
   if(live.Costs==null)book.Configure(live,new FarmCosts());
   BreakMeter();
-  epoch++;active=true;covered=false;hint=warning="";emptyFrames=0;
+  epoch++;active=true;covered=false;hint=warning="";ResetFrames();
   watch.Start();timer.Start();Render();
   WindowState=WindowState.Minimized;
  }
@@ -110,30 +124,43 @@ internal partial class Dashboard: Ui {
   busy=true;
   int generation=epoch;
   try{
-   book.Tick(live,Seconds());
-   if(duration!=null)duration.Text=Hours(live.Seconds);
+   int now=Seconds();
+   if(now!=live.Seconds){
+    book.Tick(live,now);
+    if(duration!=null)duration.Text=Hours(live.Seconds);
+   }
    var owner=SourceFor(area.Value);
    if(owner==IntPtr.Zero||owner==new System.Windows.Interop.WindowInteropHelper(this).Handle||(screenOwner!=IntPtr.Zero&&owner!=screenOwner)){
-    if(!covered)BreakMeter();
+    if(!covered){BreakMeter();ResetFrames();}
     covered=true;warning="Alan kapalı veya pencere değişti. Gerekirse alanı tekrar seç.";
     Title="Okuma bekliyor  •  Sonar Item Takip";
     if(signal!=null){signal.Text=warning;signal.Foreground=B(Gold);}return;
    }
-   if(covered){reader.Reset();covered=false;Title="Takip açık  •  Sonar Item Takip";}
+   if(covered){ResetFrames();covered=false;Title="Takip açık  •  Sonar Item Takip";}
    screenOwner=owner;
-   var lines=await Optics.ReadAsync(area.Value);
-   if(generation!=epoch||!active||closing||SourceFor(area.Value)!=owner)return;
+   var lines=await Optics.ReadDropsAsync(area.Value,stream);
+   if(generation!=epoch||!active||closing)return;
+   if(SourceFor(area.Value)!=owner){covered=true;BreakMeter();ResetFrames();return;}
+   bool changed=!Object.ReferenceEquals(lastLines,lines);
+   if(changed){
+    lastLines=lines;
+    var drops=reader.Feed(lines);
+    if(reader.LostOverlap)gapUntil=now+10;
+    foreach(var d in drops)book.Save(live,d);
+    if(drops.Count>0)UpdateAmount();
+   }
+   if(lastSample==now)return;
+   lastSample=now;
    emptyFrames=lines.Length==0?emptyFrames+1:0;
    warning=emptyFrames>=3?"Yazı okunamıyor. Seçili alanı kontrol et.":"";
-   var drops=reader.Feed(lines);
-   foreach(var d in drops)book.Save(live,d);
-   if(drops.Count>0)UpdateAmount();
    await SampleMeter(generation,owner);
    if(generation!=epoch||!active||closing)return;
    if(signal!=null){
-    signal.Text=(warning==""?"Son okuma  "+DateTime.Now.ToString("HH:mm:ss"):warning)+(meterStatus==""?"":"    ·    "+meterStatus);
+    bool gap=now<gapUntil && warning=="";
+    signal.Text=gap?"Satırlar eşleşmedi. Drop kaçmış olabilir. Daha fazla satırı görünür tut.":
+     (warning==""?"Son okuma  "+DateTime.Now.ToString("HH:mm:ss"):warning)+(meterStatus==""?"":"    ·    "+meterStatus);
     signal.ToolTip=signal.Text;
-    signal.Foreground=B(warning==""?Sub:Gold);
+    signal.Foreground=B(warning==""&&!gap?Sub:Gold);
    }
   }catch(Exception ex){
    if(generation!=epoch)return;
@@ -153,7 +180,7 @@ internal partial class Dashboard: Ui {
     if(target==IntPtr.Zero)throw new InvalidOperationException("Alanı tek bir pencerenin içinde seç.");
     if(screenOwner!=target)ClearMeter();
     screenOwner=target;area=selection;WriteConfig();
-    var lines=await Optics.ReadAsync(area.Value);
+    var lines=await Optics.ReadDropsAsync(area.Value,new Optics.StreamReader(fine));
     Show();Activate();Preview(lines);
     hint="Alan kaydedildi. Oyunda aynı konumun görünür kalması gerekiyor.";
    }
@@ -163,7 +190,7 @@ internal partial class Dashboard: Ui {
  void Preview(string[] lines){
   var list=Stack();int found=0;
   foreach(string s in lines){
-   var d=Reader.Parse(s,pattern);
+   var d=Reader.Parse(s,pattern,roster);
    if(d!=null)found++;
    list.Children.Add(Pad(Wrap(s,13,d==null?Sub:d.Review?Gold:Mint),0,4,0,4));
   }

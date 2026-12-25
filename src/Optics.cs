@@ -247,7 +247,32 @@ namespace Sonar
             }
         }
 
+        // A single stream owns one previous frame. Store the lightness plane in
+        // RAM only, and skip both scaling and OCR if it is exactly unchanged.
+        internal sealed class StreamReader
+        {
+            internal byte[] Gray;
+            internal string[] Lines;
+            internal int Reads;
+            internal readonly bool Fine;
+            internal StreamReader(bool fine = false) { Fine = fine; }
+            internal bool Same(byte[] gray)
+            {
+                if (Lines == null || Gray == null || Gray.Length != gray.Length) return false;
+                for (int i=0;i<gray.Length;i++) if (gray[i]!=Gray[i]) return false;
+                return true;
+            }
+        }
+
         public static Task<string[]> ReadAsync(Area area, bool meter = false)
+        {
+            return CaptureAsync(area, meter, null);
+        }
+        internal static Task<string[]> ReadDropsAsync(Area area, StreamReader stream)
+        {
+            return CaptureAsync(area, false, stream);
+        }
+        static Task<string[]> CaptureAsync(Area area, bool meter, StreamReader stream)
         {
             return Task.Run(async delegate
             {
@@ -267,7 +292,7 @@ namespace Sonar
                     {
                         throw new InvalidOperationException("Alan okunamadı. Oyun penceresinin görünür olduğunu kontrol et.", ex);
                     }
-                    return await Recognize(image, meter).ConfigureAwait(false);
+                    return await Recognize(image, meter, stream).ConfigureAwait(false);
                 }
             });
         }
@@ -278,10 +303,24 @@ namespace Sonar
             return Task.Run(() => Recognize(image, meter));
         }
 
-        static async Task<string[]> Recognize(Bitmap image, bool meter)
+        internal static Task<string[]> ReadDropsAsync(Bitmap image, StreamReader stream)
+        {
+            return Task.Run(() => Recognize(image, false, stream));
+        }
+
+        static async Task<string[]> Recognize(Bitmap image, bool meter, StreamReader stream = null)
         {
             string error = Invalid(new Area(0, 0, image.Width, image.Height), meter);
             if (error != null) throw new ArgumentException(error, "image");
+            int w, h;
+            byte[] pixels = Prepare(image, (int)OcrEngine.MaxImageDimension, out w, out h, stream);
+            if (pixels == null)
+            {
+                if (stream != null && stream.Lines != null) return stream.Lines;
+                var empty = new string[0];
+                if (stream != null) stream.Lines = empty;
+                return empty;
+            }
             OcrEngine engine = OcrEngine.TryCreateFromUserProfileLanguages();
             if (engine == null)
                 foreach (var language in OcrEngine.AvailableRecognizerLanguages)
@@ -292,9 +331,6 @@ namespace Sonar
             if (engine == null)
                 throw new InvalidOperationException("Windows metin tanıma dili eksik. Dil seçeneklerinde OCR desteğini yükle.");
 
-            int w, h;
-            byte[] pixels = Prepare(image, (int)OcrEngine.MaxImageDimension, out w, out h);
-            if (pixels == null) return new string[0];
             if (meter)
             {
                 // A narrow slash often comes back as the digit 1. Only split
@@ -315,7 +351,9 @@ namespace Sonar
                     return new[]{left[0]+" / "+right[0]};
                 }
             }
-            return await ReadPixels(engine,pixels,w,h,meter && w<=264).ConfigureAwait(false);
+            var lines = await ReadPixels(engine,pixels,w,h,meter && w<=264).ConfigureAwait(false);
+            if (stream != null) { stream.Lines = lines; stream.Reads++; }
+            return lines;
         }
 
         static bool FindSlash(byte[] src,int w,int h,out int left,out int right)
@@ -430,12 +468,12 @@ namespace Sonar
         }
 
         // Increase the contrast of small, coloured text over a dark or translucent game panel.
-        static byte[] Prepare(Bitmap input, int max, out int width, out int height)
+        static byte[] Prepare(Bitmap input, int max, out int width, out int height, StreamReader stream)
         {
             int w = input.Width, h = input.Height;
             int scale = 1;
             if (w * 2 + 24 <= max && h * 2 + 24 <= max && w * h < 800000) scale = 2;
-            if (w * 3 + 24 <= max && h * 3 + 24 <= max && w * h < 220000) scale = 3;
+            if ((stream==null || stream.Fine) && w * 3 + 24 <= max && h * 3 + 24 <= max && w * h < 220000) scale = 3;
             width = scale * w + 24;
             height = scale * h + 24;
             if (width > max || height > max) throw new InvalidOperationException("Daha küçük bir alan seç.");
@@ -458,6 +496,12 @@ namespace Sonar
                 }
             }
             finally { input.UnlockBits(data); }
+            if (stream != null)
+            {
+                if (stream.Same(gray)) return null;
+                stream.Gray = gray;
+                stream.Lines = null;
+            }
             int lo = 0, hi = 255, total = gray.Length;
             for (int n = 0; lo < 255 && (n += histogram[lo]) < total / 2; lo++) { }
             // A single drop can cover less than one percent of a mostly empty panel.

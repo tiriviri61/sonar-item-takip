@@ -40,6 +40,8 @@ namespace Sonar
     public sealed class Reader
     {
         const string PlayerPattern = @"(?<player>[\p{L}\p{Nd}_-]{1,40})";
+        static readonly Regex PlayerName = Rx(@"\A" + PlayerPattern + @"\z");
+        static readonly Regex PlayerSeparators = Rx(@"[,\s]+");
         const string Prefix = @"^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s+)?";
         const string Who = @"(?:\[\s*" + PlayerPattern + @"\s*\]|" + PlayerPattern + @")\s+";
         static readonly Regex English = Rx(Prefix + Who +
@@ -47,12 +49,23 @@ namespace Sonar
         static readonly Regex Turkish = Rx(Prefix + Who +
             @"(?<body>.+?)\s+(?:ald[ıi]|elde\s+etti|kazand[ıi])\s*[.!]?$");
         static readonly Regex Trading = Rx(@"(?:^|\s)(?:buy|sell|wtb|wts|purchased|merchant|sat[ıi]n|sat[ıi]ş)(?:\s|$|:)");
+        // Match a status unit at the start or after a numeric amount, not
+        // arbitrary substrings in names such as "Damage Scroll" or "HP Potion".
+        const string Stat = @"(?:damage|dmg|hit|hp(?: ?/ ?mp)?|mp|health|mana|healing|hit points?|magic points?|"
+            + @"xp|exp|experience|combat|hasar[ıi]?|zarar|can|tecr[üu]be|deney[İi]m|darbe|[İi]sabet)";
+        const string Modifier = @"(?:points? of|points?|bonus|combat|critical|physical|magic(?:al)?|fire|"
+            + @"poison|ice|lightning|extra|attack|puan(?:l[ıi]k)?|krit[İi]k|f[İi]z[İi]ksel|b[üu]y[üu]|ek|sava[şs])";
+        static readonly Regex Combat = Rx(
+            @"(?:^|(?<=\d)[ %\]\)]*)(?:" + Modifier + @" ){0,3}" + Stat +
+            @"(?: (?:points?|puan[ıi]?|bonusu?|healing|restored|recovery|recovered))?" +
+            @"(?:[ \d.,%+\-()/\[\]]*| (?:from|by|for|due to|against|via|ile|nedeniyle) .+| \((?:critical|critical hit|krit[İi]k)\))$");
         static readonly Regex CountSuffix = Rx(@"^(?<item>.+?)(?:\s+|(?<=\]))(?:[x×]\s*(?<qty>[\d?+.,\-oIl][^\s]{0,15})|(?<qty>\d{1,12})\s*[x×]|\([x×]\s*(?<qty>\d{1,12})\))$");
         static readonly Regex CountPrefix = Rx(@"^(?:(?<qty>\d{1,12})\s*[x×]|[x×]\s*(?<qty>\d{1,12}))(?:\s+|(?=\[))(?<item>.+)$");
         static readonly Regex Singular = Rx(@"^(?:an?|bir)\s+(?<item>.+)$");
         static readonly Regex Spaces = Rx(@"\s+");
         static readonly Regex Placeholder = Rx(@"\{(?:player|item|qty)\}");
         readonly Regex custom;
+        readonly HashSet<string> tracked;
         string[] previous;
 
         static Regex Rx(string pattern)
@@ -66,8 +79,17 @@ namespace Sonar
             return Spaces.Replace((s ?? "").Trim(), " ");
         }
 
-        public Reader(string template)
+        public Reader(string template) : this(template, null) { }
+
+        public Reader(string template, string trackedPlayers)
         {
+            if (!String.IsNullOrWhiteSpace(trackedPlayers))
+            {
+                string[] names = PlayerSeparators.Split(trackedPlayers).Where(s => s.Length != 0).ToArray();
+                if (names.Length == 0 || names.Length > 8 || names.Any(s => !PlayerName.IsMatch(s)))
+                    throw new FormatException("Virgül veya boşlukla en fazla 8 karakter adı girin. Her ad 1–40 harf, rakam, alt çizgi veya tire içerebilir.");
+                tracked = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+            }
             template = Clean(template);
             if (template.Length == 0) return;
             if (template.Length > 240) throw new FormatException("Şablon en fazla 240 karakter olabilir.");
@@ -93,8 +115,13 @@ namespace Sonar
             custom = Rx(pattern.ToString());
         }
 
-        public void Reset() { previous = null; }
+        public bool LostOverlap { get; private set; }
+        public void Reset() { previous = null; LostOverlap = false; }
         public static Drop Parse(string line, string template) { return new Reader(template).Read(line); }
+        public static Drop Parse(string line, string template, string trackedPlayers)
+        {
+            return new Reader(template, trackedPlayers).Read(line);
+        }
 
         Drop Read(string input)
         {
@@ -127,13 +154,15 @@ namespace Sonar
                 item = item.Substring(1, item.Length - 2).Trim();
             if (item.Length == 0 || item.Length > 150 || !item.Any(Char.IsLetterOrDigit) ||
                 item.Contains(":") || item.Contains("@") || item.Contains("://")) return null;
+            if (custom == null && Combat.IsMatch(item)) return null;
             int qty;
             if (!Int32.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out qty) ||
                 qty <= 0 || CountSuffix.IsMatch(item) || CountPrefix.IsMatch(item))
                 qty = 0;
             return new Drop {
                 At = DateTime.Now, Player = player, Item = item, Text = line, Qty = qty,
-                Review = qty == 0 || item.IndexOfAny(new char[] { '[', ']', '?', '\uFFFD' }) >= 0
+                Review = qty == 0 || (tracked != null && !tracked.Contains(player)) ||
+                    item.IndexOfAny(new char[] { '[', ']', '?', '\uFFFD' }) >= 0
             };
         }
 
@@ -141,6 +170,7 @@ namespace Sonar
 
         public List<Drop> Feed(string[] lines)
         {
+            LostOverlap = false;
             var result = new List<Drop>();
             string[] frame = (lines ?? new string[0]).Where(s => !String.IsNullOrWhiteSpace(s))
                 .Select(Clean).ToArray();
@@ -165,6 +195,7 @@ namespace Sonar
             {
                 for (int i = Math.Min(old.Length, frame.Length) - 1; i >= 0; --i)
                     if (Same(old[i], frame[i])) { overlap = i + 1; break; }
+                LostOverlap = overlap == 0;
             }
             for (int i = overlap; i < frame.Length; i++)
             {

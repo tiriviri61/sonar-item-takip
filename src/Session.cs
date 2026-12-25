@@ -11,7 +11,8 @@ internal partial class Dashboard {
  string State(){
   if(live==null)return "idle";
   if(!active)return "paused";
-  return covered||warning!=""?"covered":"active";
+  if(covered||warning!="")return "covered";
+  return live.Seconds<gapUntil?"gap":"active";
  }
  void OpenPanel(){
   try{

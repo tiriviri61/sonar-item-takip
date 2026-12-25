@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Preview,[string]$Previous09,[string]$Previous10,[string]$Previous11)
+param([switch]$Test,[switch]$FlowTest,[switch]$Preview,[string]$Previous09,[string]$Previous10,[string]$Previous11,[string]$Previous12)
 $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 foreach($dir in @('build','out','docs')){
@@ -62,11 +62,18 @@ if($Test){
  & .\build\CostTests.exe
  if($LASTEXITCODE -ne 0){throw 'Cost tests failed'}
 }
-if ($Previous09 -or $Previous10 -or $Previous11) {
+if ($FlowTest) {
+ Build-Sonar '/out:build\FlowTests.exe' @core 'src\Optics.cs' 'tests\FlowTests.cs'
+ & .\build\FlowTests.exe
+ if($LASTEXITCODE -ne 0){throw 'Combat log replay failed'}
+}
+if ($Previous09 -or $Previous10 -or $Previous11 -or $Previous12) {
  if (!$Previous09 -or !$Previous10) {throw 'Provide both previous release files.'}
+ if ($Previous12 -and !$Previous11) {throw 'Provide Previous11 before Previous12.'}
  Build-Sonar '/out:build\UpgradeTests.exe' '/main:Sonar.UpgradeTests' '/resource:out\SonarItemTakip.exe,Tracker' 'src\Style.cs' 'src\Setup.cs' 'tests\UpgradeTests.cs'
  $previous=@($Previous09,$Previous10)
  if ($Previous11) { $previous+=$Previous11 }
+ if ($Previous12) { $previous+=$Previous12 }
  & .\build\UpgradeTests.exe @previous
  if($LASTEXITCODE -ne 0){throw 'Upgrade tests failed'}
 }

@@ -24,21 +24,35 @@ internal partial class Dashboard {
   var group=Stack();
   var w=Dialog("Mesaj kalıbı",group);
   var input=Field(pattern,"Özel mesaj kalıbı");
+  var names=Field(roster,"Parti üyeleri");
+  var detail=new CheckBox{Content="Küçük yazılar için 3× büyütme",IsChecked=fine,Foreground=B(Fg),FontSize=14};
   var sample=Field("Nova obtained [Silver Gem] x2","Örnek satır");
   var result=Wrap("",14,Mint);
   var details=Wrap("Otomatik tanıma için kalıbı boş bırak. Özel kalıp örneği  ·  {player} obtained [{item}] x{qty}\nAdet belirtilmediyse satırı inceleme listesine alır. Örnek satır deftere kaydedilmez.",13);
   Action test=delegate{
    try{
-    var d=Reader.Parse(sample.Text,input.Text.Trim());result.Foreground=B(d!=null&&!d.Review?Mint:Gold);
+    var d=Reader.Parse(sample.Text,input.Text.Trim(),names.Text.Trim());result.Foreground=B(d!=null&&!d.Review?Mint:Gold);
     result.Text=d==null?"Eşleşmedi. Mesajdaki noktalama ve boşlukları kontrol et.":d.Player+"   /   "+d.Item+"   /   "+(d.Qty>0?d.Qty+" adet":"Adet okunamadı")+(d.Review?"   /   İnceleme":"");
    }catch(Exception e){result.Text=e.Message;result.Foreground=B(Gold);}
   };
-  input.TextChanged+=delegate{test();};sample.TextChanged+=delegate{test();};test();
+  input.TextChanged+=delegate{test();};sample.TextChanged+=delegate{test();};names.TextChanged+=delegate{test();};test();
   var save=Btn("Kalıbı kaydet",delegate{
-   try{var fmt=input.Text.Trim();var parsed=new Reader(fmt);pattern=fmt;WriteConfig();reader=parsed;epoch++;w.Close();hint="Kalıp kaydedildi.";Render();}catch(Exception e){result.Text=e.Message;result.Foreground=B(Gold);}
+   try{
+    var fmt=input.Text.Trim();var list=names.Text.Trim();
+    if((fmt+list).Any(Char.IsControl))throw new FormatException("Bilgileri tek satırda yaz.");
+    var parsed=new Reader(fmt,list);
+    var oldPattern=pattern;var oldRoster=roster;var oldFine=fine;
+    pattern=fmt;roster=list;fine=detail.IsChecked==true;
+    try{WriteConfig();}catch{pattern=oldPattern;roster=oldRoster;fine=oldFine;throw;}
+    reader=parsed;epoch++;ResetFrames();w.Close();hint="Okuma ayarları kaydedildi.";Render();
+   }catch(Exception e){result.Text=e.Message;result.Foreground=B(Gold);}
   },"check","primary");
 
   group.Children.Add(details);
+  group.Children.Add(Pad(Entry("Parti üyeleri  ·  isteğe bağlı",names),0,18));
+  group.Children.Add(Wrap("En fazla 8 adı virgülle ayır. Liste dışı adlar incelemeye gider. Boş bırakırsan tüm karakterler izlenir.",13));
+  group.Children.Add(Pad(detail,0,16));
+  group.Children.Add(Pad(Wrap("Yoğun akışta varsayılan 2× büyütmeyi kullan. Değiştirirsen alan önizlemesini tekrar kontrol et.",13),0,6));
   group.Children.Add(Pad(Entry("Özel kalıp  ·  isteğe bağlı",input),0,18));
   group.Children.Add(Entry("Deneme satırı",sample));
   group.Children.Add(result);

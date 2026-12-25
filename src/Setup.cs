@@ -12,10 +12,11 @@ using System.Threading.Tasks;
 namespace Sonar {
 internal static class Package {
  internal enum State { Missing, Current, Previous, Blocked }
- internal const string Release="0.12";
+ internal const string Release="0.13";
  const string Sha09="125dad2a44c5f8f9c277a6278b65c5f0b9dfd0c45a528442d4ed19146121ec20";
  const string Sha010="f2b71e33c14a2daa16f779891d82275d8fc853088f0d27a1f832257f26523960";
  const string Sha011="42e114938c371b5987473fd6dcfece94961add576f9881b946a293f1ccad1acb";
+ const string Sha012="6e3e996401f0ba5aff6781673884719c7b28c37fc317d11cdcae1bdae01b27a0";
  internal static string Folder{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","SONARTECH","Sonar Item Takip");}}
  internal static string Menu{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Sonar Item Takip.lnk");}}
  internal static string Exe(string folder){return Path.Combine(folder,"SonarItemTakip.exe");}
@@ -42,12 +43,13 @@ internal static class Package {
  static string Previous(string path){
   Plain(path);
   using(var input=File.OpenRead(path)){
-   if(input.Length!=140288&&input.Length!=188928&&input.Length!=3573760)return null;
+   if(input.Length!=140288&&input.Length!=188928&&input.Length!=3573760&&input.Length!=3617280)return null;
    using(var sha=SHA256.Create()){
     string digest=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
     if(digest==Sha09)return "0.9";
     if(digest==Sha010)return "0.10";
     if(digest==Sha011)return "0.11";
+    if(digest==Sha012)return "0.12";
     return null;
    }
   }
@@ -197,7 +199,7 @@ internal class Setup:Ui {
   var choice=new CheckBox{Content=T("Başlat menüsüne kısayol ekle",14),IsChecked=true,VerticalContentAlignment=VerticalAlignment.Center};
   choice.Template=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='CheckBox'><StackPanel Orientation='Horizontal' Background='Transparent'><Border x:Name='b' Width='19' Height='19' BorderBrush='#AF8B4F' BorderThickness='1' Background='#221C15' CornerRadius='5' Margin='0,0,10,0'><Path x:Name='c' Data='M3,9 L7,13 14,5' StrokeThickness='2' Stroke='#281B0C' Opacity='0'/></Border><ContentPresenter VerticalAlignment='Center'/></StackPanel><ControlTemplate.Triggers><Trigger Property='IsChecked' Value='True'><Setter TargetName='b' Property='Background' Value='#EACA88'/><Setter TargetName='c' Property='Opacity' Value='1'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
   choice.Cursor=System.Windows.Input.Cursors.Hand;
-  var feedback=Wrap(blocked?"Bu paket yalnızca orijinal 0.9, 0.10 ve 0.11 sürümlerini güncelleyebilir.":
+  var feedback=Wrap(blocked?"Bu paket yalnızca orijinal 0.9, 0.10, 0.11 ve 0.12 sürümlerini güncelleyebilir.":
    upgrade?previous+" sürümü doğrulandı. Güncellemeden önce uygulamayı kapat. Oturumların, fiyatların ve ayarların korunur.":
    present?"Yalnızca bu paketle eşleşen uygulama ve kısayolu kaldırılır.":
    "Yalnızca bu kullanıcı için kurulur. Windows açıldığında otomatik başlamaz. Kaldırmak için bu paketi yeniden aç.",13,blocked?Gold:Sub);

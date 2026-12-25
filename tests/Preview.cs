@@ -64,6 +64,7 @@ internal static class Preview{
    if(!Package.Install(tmp,link)||!Package.Match(tmp)||!File.Exists(link))throw new Exception("Package or shortcut error");
    string expected=Package.Release+".0.0";
    if(typeof(Setup).Assembly.GetName().Version.ToString()!=expected||
+      System.Reflection.AssemblyName.GetAssemblyName(Package.Exe(tmp)).Version.ToString()!=expected||
       System.Diagnostics.FileVersionInfo.GetVersionInfo(Package.Exe(tmp)).FileVersion!=expected)
     throw new Exception("The setup label and packaged application versions do not match.");
    if(!Package.Install(tmp,link))throw new Exception("Second installation error");

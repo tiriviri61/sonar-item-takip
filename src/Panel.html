@@ -219,7 +219,7 @@ footer{border-top:1px solid #c79d571c;padding-top:15px;color:#909cac;margin-top:
 <section class="between intro"><div><div class="wrap"><h1 id="title"></h1><span class="tag" id="badge" hidden></span></div><p class="sub" id="caption"></p></div><div class="wrap" id="actions"></div></section>
 <div id="metrics" class="metrics card"></div>
 <div id="content"><section class="card"><div class="empty">Oturumlar yükleniyor…</div></section></div>
-<footer><span id="stamp">Yerel kayıt</span><span>SONARTECH &nbsp; / &nbsp; v0.12</span></footer>
+<footer><span id="stamp">Yerel kayıt</span><span>SONARTECH &nbsp; / &nbsp; v0.13</span></footer>
 </main>
 <dialog id="dialog"><form id="form"></form></dialog><div role="status" hidden id="toast"></div>
 <script>
@@ -382,8 +382,9 @@ function head(){
  $('#title').textContent=page===3?'Farmlar':page===2?'Fiyat listesi':page===1?(chosen?'Oturum raporu':'Geçmiş'):demo?'Örnek oturum':'Canlı takip';
  const badge=$('#badge');badge.hidden=page!==0;
  let status=demo?'demo':state.status;
- badge.textContent=({demo:'Önizleme',active:'Takip açık',idle:'Takip kapalı',paused:'Duraklatıldı',covered:'Okuma bekliyor'})[status]||'Beklemede';
- badge.className='tag '+(status==='covered'?'wait':status!=='active'?'rest':'');
+ badge.textContent=({demo:'Önizleme',active:'Takip açık',idle:'Takip kapalı',paused:'Duraklatıldı',covered:'Okuma bekliyor',gap:'Drop kaçmış olabilir'})[status]||'Beklemede';
+ badge.title=status==='gap'?'İki okumada ortak satır bulunamadı. Daha fazla satır göster ve İnceleme bölümünü kontrol et.':'';
+ badge.className='tag '+(status==='covered'||status==='gap'?'wait':status!=='active'?'rest':'');
  $('#caption').textContent=page===3?'Canavar ve bölgeye göre drop dağılımı ve saatlik verim':page===2?'Birim fiyatlar açık oturuma ve yeni oturumlara uygulanır.':page===1&&!chosen?'Tamamlanan oturumlar başlangıç tarihine göre sıralanır.':demo?'Örnek satırlar gerçek günlüğe eklenmez.':s?date(s.start)+'  •  '+clock(s.start)+(s.end?' – '+clock(s.end):' itibarıyla'):'Yeni bir oturum başlatmak için Windows uygulamasını kullan.';
  if(s&&(page===0||chosen)){
   $('#title').textContent=farmName(s);
@@ -740,7 +741,7 @@ async function sync(force=false){
    metrics();
    if(page===0||chosen)renderCosts(current);
   }
-  else if(page===3&&state.status==='active'&&state.current&&!document.activeElement?.closest('#farmCards'))farmCards();
+  else if(page===3&&['active','gap'].includes(state.status)&&state.current&&!document.activeElement?.closest('#farmCards'))farmCards();
   $('#stamp').textContent=demo?'Yalnızca örnek veriler':'Son güncelleme  '+clock(Date.now())+'  ·  Yerel kayıt';
  }catch(e){
   $('#notice').hidden=false;$('#notice').textContent='Bağlantı yok. Sonar Item Takip’te “Tarayıcıda aç” düğmesine bas. Görünen kayıtlar güncel olmayabilir.';

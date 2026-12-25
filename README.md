@@ -1,6 +1,6 @@
 # Sonar Item Takip
 
-**SONARTECH · Windows x64 · 0.12 · Önizleme**
+**SONARTECH · Windows x64 · 0.13 · Önizleme**
 
 Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne dönüştüren Türkçe Windows uygulaması. Küçük takip penceresinden farmı başlat. Tarayıcıda aynı canavar ve slottaki turları birlikte incele, karakterlere göre dropları ayır ve saatlik verimi karşılaştır.
 
@@ -14,7 +14,7 @@ Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne
 2. Oyunu pencere veya kenarlıksız pencere modunda aç. **Alan seç** ile yalnızca drop satırlarını çevrele. Özel mesajları ve diğer uygulamaları alan dışında bırak. Esc ile vazgeçebilirsin.
 3. **Okuma önizlemesi** metinleri gösterir. Yeşil satırlar eşleşti, sarı satırlar inceleme bekliyor. Gri satırlar eşleşmedi. Önizleme kaydedilmez. Satır biçimi farklıysa mesaj kalıbını düzenle.
 4. Hammer takibi istiyorsan **Tamir alanı** ile aynı pencerede kalan adedi veya silahın dayanıklılık satırını seç. Önizlemede değeri oyunla karşılaştır. **Takibi başlat** düğmesine bas. Canavarı, bölgeyi veya ikisini birlikte gir. İstersen oturuma “Solo” veya “4 kişilik parti” gibi bir not ekle. Son üç farklı farm hızlı seçim için gösterilir.
-5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Yaklaşık bir saniye arayla yeni satırlar okunur. **Tarayıcıda aç** ile listelere bakabilirsin. Drop alanının üzerini kapatma. Tek ekran kullanıyorsan pencereleri yan yana yerleştir.
+5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Uygulama seçili alanı saniyede en fazla beş kez kontrol eder. **Tarayıcıda aç** ile listelere bakabilirsin. Drop alanının üzerini kapatma. Tek ekran kullanıyorsan pencereleri yan yana yerleştir.
 6. Ara verirken **Duraklat** düğmesini kullan. Farmın bittiğinde **Bitir** ile oturumu geçmişe kaydet.
 
 ![Farm bilgileri ve tur seçimi](docs/farm.png)
@@ -73,6 +73,21 @@ Kaynak arşivini açıp [örnek paneli](src/Panel.html) tarayıcıda çalıştı
 
 ![Örnek verilerle canlı panel](docs/live.png)
 
+## Yoğun farmda okuma
+
+1. Karakter adının başından adedin sonuna kadar tüm satırı kapsa. Sağ altta mümkünse 8–12 tam satır görünsün. Hasar satırları aynı alandaysa metin akışını izlemeye yardımcı olur. Mini harita ve hareketli simgeler alan dışında kalsın.
+2. Dişli simgesinden **Mesaj kalıbı → Parti üyeleri** alanına 1–8 adı virgülle ayırarak yaz. Adı tam eşleşmeyen bir karakterin dropları incelemeye gider. Boş liste tüm adları kabul eder. Büyük ve küçük harf farkı göz ardı edilir.
+3. Otomatik mod yaygın hasar, HP, MP ve deneyim mesajlarını ayıklar. Gerçek bir drop satırı farklı görünüyorsa **Deneme satırı** ile kalıbını doğrula. Özel kalıp varsayılan eşleştirme ve savaş filtresinin yerini aldığından sadece droplara özgü sabit ifadeleri kullan.
+4. Varsayılan büyütme 2×. Küçük metinlerde isteğe bağlı 3× seçeneğini önizleme ile karşılaştır. Çok büyük alanlarda okunabilir boyut sınırı nedeniyle büyütme azaltılır.
+
+Önceki ve yeni görüntüdeki ortak satırlar kaymayı belirler. Aynı satır görünür kaldığında yeniden sayılmaz. Ortak satır bulunamazsa **Drop kaçmış olabilir** uyarısı 10 saniye görünür. Yakalanabilen yeni adayları **İnceleme** sekmesinde kontrol et. Arada gelip kaybolan satırları sonradan kurtarmak mümkün değildir. Tamamen özdeş görüntülerde yeni olay algılanamayabilir.
+
+Boşta tekrarlı OCR işlemini atlamak için son görüntünün gri tonları yalnızca bellekte karşılaştırılır. Tek seferde bir okuma çalışır. Aşırı yükte gerçek hız düşebilir. Tamir sayacı ve süreler saniyede bir güncellenir. Parti adları yerel ayarlarda tutulur.
+
+### Tekrarlanabilir yoğunluk denemesi
+
+`./build.ps1 -FlowTest` sentetik 20 saniyeyi hızlandırılmış olarak işler. 10 görünür satır, saniyede 20 satır ve 200 ms örnekleme aralığıyla 101 görüntü üretilir. Dört kurgusal karakterin 40 drop satırı 360 diğer satırla karışır. Otomatik ve özel kalıp modlarında ad, item, adet, yanlış eşleşme ve tekrarlar denetlenir. Ayrıca 20 değişmeyen karenin OCR çağrısı üretmediği doğrulanır. Bu testte tek bir yazı tipi, arka plan ve item biçimi kullanılır. Gerçek oyun yazısını ve canlı ekran yakalama gecikmesini ölçmez.
+
 ## Mesaj kalıbı
 
 Otomatik tanıma örnekleri aşağıdadır. Bunlar gerçek oyun ekranıyla henüz doğrulanmamış test verileridir.
@@ -102,7 +117,7 @@ Ekran görüntüleri bellekte işlenir. Uygulama bunları diske yazmaz, ağa gö
 
 ![SONARTECH kurulum ekranı](docs/setup.png)
 
-Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9, 0.10 veya 0.11 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. 0.12 eski kayıtları okur. Yeni gider kayıtları önceki uygulamalarda açılmaz. Önceki sürüme dönmek istiyorsan ilk kullanım öncesinde veri klasörünü yedekle. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
+Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9, 0.10, 0.11 veya 0.12 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. 0.13 eski kayıtları okur. Giderli kayıtlar 0.11 ve daha eski uygulamalarda açılmaz. Önceki sürüme dönmek istiyorsan ilk kullanım öncesinde veri klasörünü yedekle. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
 
 ## Kaynaktan derleme
 
@@ -112,7 +127,7 @@ Windows x64, PowerShell, yerleşik .NET Framework C# derleyicisi ve Windows WinM
 .\build.ps1 -Test -Preview
 ~~~
 
-Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski orijinal uygulama dosyaları varsa `-Previous09`, `-Previous10` ve isteğe bağlı `-Previous11` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
+Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski orijinal uygulama dosyaları varsa `-Previous09`, `-Previous10`, isteğe bağlı `-Previous11` ve `-Previous12` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
 
 [Ürün ve test planı](docs/PLAN.md)
 

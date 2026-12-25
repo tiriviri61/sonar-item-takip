@@ -64,6 +64,58 @@ internal static class CoreTests
             "BUY obtained [Magic Stone] x2", "Item Purchased: From: Ada", "Nova [Magic Stone] satın aldı",
             "Used 100000 coins", "Nova: obtained Magic Stone x2", "Nova obtained BUY Magic Stone x2" })
             Check(Reader.Parse(other, "") == null, "ignore unrelated line");
+
+        foreach (string combat in new [] {
+            "Nova received 1234 damage", "Luna received 1234 damage x2", "Nova received 500 HP",
+            "Nova received 1000 EXP", "Nova received 100 MP", "Nova received 50HP/MP",
+            "[09:12:15] [Nova] has received 1,234 points of damage from Harpy.",
+            "Nova received 3.123 critical damage (critical hit)", "Nova received +200 XP",
+            "Nova received -500HP", "Nova received HP +500", "Nova received 50 HP and 20 MP",
+            "Nova received 300 MP recovery", "Nova received 1234 DMG by Harpy", "Nova received a critical hit!",
+            "Nova has obtained 750 experience points", "Nova received 5 combat EXP x3",
+            "Nova obtained 500 Combat Experience", "Nova received 3x [400 fire damage]",
+            "Nova 1234 hasar aldı", "Nova 200 puanlık kritik hasar aldı!", "Nova 33 hasar x2 aldı",
+            "Nova 400 CAN PUANI kazandı", "Nova 125 can aldı", "Nova 1.234 tecrübe puanı kazandı",
+            "Nova 250 deneyim elde etti", "Nova 12.345 TECRUBE PUANI KAZANDI",
+            "Nova 1000 EXP kazandı", "Nova Harpy'den 500 hasar aldı", "Nova 100 kritik darbe aldı"
+        })
+            Check(Reader.Parse(combat, "") == null, "combat should not reach review: " + combat);
+        foreach (string real in new [] {
+            "Damage Scroll", "HP Potion", "MP Potion", "Weapon Enchant Scroll", "Magic Hammer",
+            "Iron Bow (+8)", "HP Potion 720", "500 HP Potion", "1500 HP Scroll", "300% EXP Scroll",
+            "Damage Scroll (+8)", "XP Bonus Scroll", "Tecrübe Parşömeni", "HP 720 Potion",
+            "Potion of HP", "Stone 1234", "Magic 12", "Combat Scroll", "Mana Potion"
+        })
+        {
+            d = Reader.Parse("Nova received " + real + " x2", "");
+            Check(d != null && d.Item == real && d.Qty == 2 && !d.Review, "preserve item " + real);
+        }
+        d = Reader.Parse("Nova received 1234 damage x2", "{player} received {item} x{qty}", "nova");
+        Check(d != null && d.Item == "1234 damage" && !d.Review, "explicit template takes precedence");
+        Check(Reader.Parse("Nova received 1234 damage", "{player} looted {item}", "nova") == null,
+            "custom template remains exclusive");
+        Check(!Reader.Parse(First, "", "  ").Review && !Reader.Parse(First, "", null).Review, "empty roster");
+        Check(!Reader.Parse(First, "", "LYRA, nOVa\tAda").Review, "case insensitive player");
+        Check(!Reader.Parse(Third, "", "A B C D E F G ADA").Review, "eighth player");
+        Check(!Reader.Parse("Alfa_1-2 received Gem x2", "", "Alfa_1-2").Review, "player punctuation");
+        string forty = new string('Q', 40);
+        Check(!Reader.Parse(forty + " received Gem x2", "", forty).Review, "40 character player");
+        d = Reader.Parse("N0va received Gem x2", "", "Nova");
+        Check(d != null && d.Player == "N0va" && d.Qty == 2 && d.Review, "no approximate name guessing");
+        Check(Reader.Parse(First, "", "SuperNova").Review, "no substring player matching");
+        Check(Reader.Parse("Nova obtained Gem x2", Pattern, "Lyra").Review, "custom roster");
+        Check(Reader.Parse("Nova received Gem", "", "Nova").Review, "roster never auto-confirms");
+        foreach (string bad in new [] { "A B C D E F G H I", "Ada,Star!", "Name/Other", forty + "A", ",," })
+        {
+            bool rejected = false;
+            try { new Reader("", bad); } catch (FormatException) { rejected = true; }
+            Check(rejected, "reject invalid roster " + bad);
+        }
+        var filtered = new Reader("", "Nova");
+        filtered.Feed(new string[0]);
+        var parsed = filtered.Feed(new [] { First, "Nova received 500 HP", "Luna received 300 damage x2", Second });
+        Check(parsed.Count == 2 && !parsed[0].Review && parsed[1].Review &&
+            parsed.Where(x => !x.Review).Sum(x => x.Qty) == 2, "mixed screen auto totals");
     }
 
     static void Frames()
@@ -79,7 +131,9 @@ internal static class CoreTests
         Check(reader.Feed(new [] { Third, First, First, "a personal message" }).Count == 0, "unrelated scroll");
         Check(reader.Feed(new [] { "a personal message", Second }).Count == 1, "anchor in unrelated line");
         Check(reader.Feed(new [] { Third }).Single().Review, "no anchor");
+        Check(reader.LostOverlap, "unmatched screen triggers a gap warning");
         reader.Reset();
+        Check(!reader.LostOverlap, "reset clears gap");
         Check(reader.Feed(new [] { First }).Count == 0, "resume baseline");
         Check(reader.Feed(new [] { First.ToUpperInvariant().Replace(" ", "  ") }).Count == 0, "cosmetic OCR variation");
         reader.Reset();

@@ -12,8 +12,8 @@ using System.Reflection;
 [assembly:AssemblyCompany("SONARTECH")]
 [assembly:AssemblyProduct("Sonar Item Takip")]
 [assembly:AssemblyTitle("Sonar Item Takip")]
-[assembly:AssemblyVersion("0.12.0.0")]
-[assembly:AssemblyFileVersion("0.12.0.0")]
+[assembly:AssemblyVersion("0.13.0.0")]
+[assembly:AssemblyFileVersion("0.13.0.0")]
 namespace Sonar {
 internal class Ui : Window {
  public const string Bg="#0A0E15", Rail="#0D121B", PanelBg="#111721", Line="#3F3932", Fg="#F5F0E8", Sub="#AFB5C0", Mint="#69E6C4", Gold="#EACA88", Dull="#181D26", Red="#ED9F8E";
