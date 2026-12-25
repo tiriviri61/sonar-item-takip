@@ -47,15 +47,17 @@ namespace Sonar
             return screens;
         }
 
-        static string Invalid(Area a)
+        static string Invalid(Area a, bool meter = false)
         {
+            if (meter) return a.Width < 10 || a.Height < 10 || a.Width > 600 || a.Height > 110
+                ? "Sadece sayaç satırını seç. En az 10 × 10, en fazla 600 × 110 piksel." : null;
             if (a.Width < 80 || a.Height < 20) return "En az 80 × 20 piksel seç.";
             if (a.Width > 2560 || a.Height > 1440 || (long)a.Width * a.Height > 2100000)
                 return "Alan çok büyük. Yalnızca drop satırlarını seç.";
             return null;
         }
 
-        public static Area? SelectRegion()
+        public static Area? SelectRegion(string meterLabel = null)
         {
             var frame = new DispatcherFrame();
             var windows = new List<Window>();
@@ -65,7 +67,7 @@ namespace Sonar
                 // One overlay per monitor avoids mixing DIP coordinates across different DPIs.
                 foreach (var screen in Monitors())
                 {
-                    var overlay = new Picker(screen, delegate(Area? selection)
+                    var overlay = new Picker(screen, meterLabel, delegate(Area? selection)
                     {
                         if (!frame.Continue) return;
                         result = selection;
@@ -99,7 +101,7 @@ namespace Sonar
             readonly SolidColorBrush ink = new SolidColorBrush(Color.FromRgb(17, 27, 41));
             Point? anchor;
 
-            internal Picker(Area bounds, Action<Area?> finish)
+            internal Picker(Area bounds, string meterLabel, Action<Area?> finish)
             {
                 screen = bounds;
                 done = finish;
@@ -145,7 +147,7 @@ namespace Sonar
                 });
                 labels.Children.Add(new TextBlock
                 {
-                    Text = "Drop satırlarını çevrele", FontSize = 20,
+                    Text = meterLabel ?? "Drop satırlarını çevrele", FontSize = 20,
                     FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
                     Margin = new Thickness(0, 3, 0, 5)
                 });
@@ -185,7 +187,7 @@ namespace Sonar
                     var area = Pixels(Region(e.GetPosition(root)));
                     anchor = null;
                     ReleaseMouseCapture();
-                    var why = Invalid(area);
+                    var why = Invalid(area, meterLabel != null);
                     if (why == null) { done(area); return; }
                     message.Text = why + "   ·   Esc ile vazgeç.";
                     guide.Visibility = Visibility.Visible;
@@ -245,11 +247,11 @@ namespace Sonar
             }
         }
 
-        public static Task<string[]> ReadAsync(Area area)
+        public static Task<string[]> ReadAsync(Area area, bool meter = false)
         {
             return Task.Run(async delegate
             {
-                var error = Invalid(area);
+                var error = Invalid(area, meter);
                 if (error != null) throw new ArgumentOutOfRangeException("area", error);
                 if (!Monitors().Any(m => m.Left <= area.X && m.Top <= area.Y &&
                     (long)area.X + area.Width <= m.Right && (long)area.Y + area.Height <= m.Bottom))
@@ -265,20 +267,20 @@ namespace Sonar
                     {
                         throw new InvalidOperationException("Alan okunamadı. Oyun penceresinin görünür olduğunu kontrol et.", ex);
                     }
-                    return await Recognize(image).ConfigureAwait(false);
+                    return await Recognize(image, meter).ConfigureAwait(false);
                 }
             });
         }
 
-        public static Task<string[]> RecognizeAsync(Bitmap image)
+        public static Task<string[]> RecognizeAsync(Bitmap image, bool meter = false)
         {
             if (image == null) throw new ArgumentNullException("image");
-            return Task.Run(() => Recognize(image));
+            return Task.Run(() => Recognize(image, meter));
         }
 
-        static async Task<string[]> Recognize(Bitmap image)
+        static async Task<string[]> Recognize(Bitmap image, bool meter)
         {
-            string error = Invalid(new Area(0, 0, image.Width, image.Height));
+            string error = Invalid(new Area(0, 0, image.Width, image.Height), meter);
             if (error != null) throw new ArgumentException(error, "image");
             OcrEngine engine = OcrEngine.TryCreateFromUserProfileLanguages();
             if (engine == null)
@@ -293,6 +295,70 @@ namespace Sonar
             int w, h;
             byte[] pixels = Prepare(image, (int)OcrEngine.MaxImageDimension, out w, out h);
             if (pixels == null) return new string[0];
+            if (meter)
+            {
+                // A narrow slash often comes back as the digit 1. Only split
+                // on a visually verified diagonal between two groups of ink.
+                int l, r;
+                if (FindSlash(pixels,w,h,out l,out r))
+                {
+                    var a = new byte[l*h];
+                    var b = new byte[(w-r)*h];
+                    for (int y=0;y<h;y++)
+                    {
+                        System.Buffer.BlockCopy(pixels,y*w,a,y*l,l);
+                        System.Buffer.BlockCopy(pixels,y*w+r,b,y*(w-r),w-r);
+                    }
+                    var left = await ReadPixels(engine,a,l,h,l<300).ConfigureAwait(false);
+                    var right = await ReadPixels(engine,b,w-r,h,w-r<300).ConfigureAwait(false);
+                    if (left.Length!=1 || right.Length!=1) return new string[0];
+                    return new[]{left[0]+" / "+right[0]};
+                }
+            }
+            return await ReadPixels(engine,pixels,w,h,meter && w<=264).ConfigureAwait(false);
+        }
+
+        static bool FindSlash(byte[] src,int w,int h,out int left,out int right)
+        {
+            left=right=0;
+            var ink=new bool[w];
+            for(int i=0;i<src.Length;i++) if(src[i]<140) ink[i%w]=true;
+            var spans=new List<int[]>();
+            for(int x=0;x<w;)
+            {
+                if(!ink[x]) {x++;continue;}
+                int start=x;
+                while(x<w && ink[x]) x++;
+                spans.Add(new[]{start,x});
+            }
+            for(int i=1;i<spans.Count-1;i++)
+            {
+                int a=spans[i][0], b=spans[i][1], top=h, bottom=0;
+                for(int y=0;y<h;y++)
+                    for(int x=a;x<b;x++) if(src[y*w+x]<140) {top=Math.Min(top,y);bottom=y;}
+                int height=bottom-top+1;
+                if(height<12 || (b-a)>.64*height || b-a<.18*height) continue;
+                double first=0,last=0; bool straight=true;
+                for(int y=top;y<=bottom;y++)
+                {
+                    int n=0,sum=0;
+                    for(int x=a;x<b;x++) if(src[y*w+x]<140) {n++;sum+=x;}
+                    if(n==0 || n>height*.36) {straight=false;break;}
+                    double center=sum/(double)n;
+                    if(y==top) first=center;
+                    else if(center>last+height*.07) {straight=false;break;}
+                    last=center;
+                }
+                if(!straight || first-last<height*.16 || first-last>height*.55) continue;
+                if(left!=0) return false;
+                left=a;right=b;
+            }
+            return left!=0;
+        }
+
+        static async Task<string[]> ReadPixels(OcrEngine engine, byte[] pixels, int w, int h, bool framed)
+        {
+            if (framed) pixels = FrameDigits(pixels,ref w,h);
             try
             {
                 using (var writer = new DataWriter())
@@ -310,6 +376,14 @@ namespace Sonar
                             catch (Exception ex) { completion.TrySetException(ex); }
                         };
                         var result = await completion.Task.ConfigureAwait(false);
+                        if (framed)
+                        {
+                            var rows = GroupRows(result);
+                            if(rows.Length!=1) return new string[0];
+                            string text = rows[0].Trim();
+                            if (text.Length <= 4 || !text.StartsWith("88") || !text.EndsWith("88")) return new string[0];
+                            return new[]{text.Substring(2,text.Length-4).Trim()};
+                        }
                         return GroupRows(result);
                     }
                 }
@@ -318,6 +392,41 @@ namespace Sonar
             {
                 throw new InvalidOperationException("Windows metin tanıma işlemi başarısız. Alanı ve dil paketini kontrol et.", ex);
             }
+        }
+
+        // Windows OCR suppresses isolated digits. Add known sentinels outside
+        // the selected pixels and reject the reading unless both are intact.
+        static byte[] FrameDigits(byte[] src, ref int w, int h)
+        {
+            int left=w, top=h, right=0, bottom=0;
+            for(int y=0; y<h; y++)
+                for(int x=0; x<w; x++)
+                    if(src[y*w+x]<140)
+                    {
+                        left=Math.Min(left,x); right=Math.Max(right,x);
+                        top=Math.Min(top,y); bottom=Math.Max(bottom,y);
+                    }
+            if (left>right || top>=bottom) return src;
+            int height=bottom-top+1, cap=Math.Max(6,height*3/5), gap=Math.Max(3,height/4);
+            int advance=cap+gap, offset=12+2*advance, inner=right-left+1, width=inner+2*offset;
+            var positions=new[]{12,12+advance,offset+inner+gap,offset+inner+gap+advance};
+            var dst=new byte[width*h];
+            for (int i=0;i<dst.Length;i++) dst[i]=255;
+            for(int y=top;y<=bottom;y++)
+            {
+                System.Buffer.BlockCopy(src,y*w+left,dst,y*width+offset,inner);
+                double dy=(y-top+.5)/height;
+                for(int x=0;x<cap;x++)
+                {
+                    double a=((x+.5)/cap-.5)*2, b=(dy-(dy<.48?.245:.735))*(dy<.48?4.1:3.8);
+                    double d=a*a+b*b;
+                    if(d<.2 || d>1) continue;
+                    foreach(int pos in positions)
+                        dst[y*width+pos+x]=0;
+                }
+            }
+            w=width;
+            return dst;
         }
 
         // Increase the contrast of small, coloured text over a dark or translucent game panel.

@@ -1,6 +1,6 @@
 # Sonar Item Takip
 
-**SONARTECH · Windows x64 · 0.11**
+**SONARTECH · Windows x64 · 0.12 · Önizleme**
 
 Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne dönüştüren Türkçe Windows uygulaması. Küçük takip penceresinden farmı başlat. Tarayıcıda aynı canavar ve slottaki turları birlikte incele, karakterlere göre dropları ayır ve saatlik verimi karşılaştır.
 
@@ -13,7 +13,7 @@ Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne
 1. Windows x64 bilgisayarında **SonarItemTakip-Setup.exe** dosyasını çalıştır veya taşınabilir sürümü aç. Bu sürüm dijital imza taşımaz. Kurulum kullanıcı klasörüne yapılır. Başlat menüsü kısayolu isteğe bağlıdır.
 2. Oyunu pencere veya kenarlıksız pencere modunda aç. **Alan seç** ile yalnızca drop satırlarını çevrele. Özel mesajları ve diğer uygulamaları alan dışında bırak. Esc ile vazgeçebilirsin.
 3. **Okuma önizlemesi** metinleri gösterir. Yeşil satırlar eşleşti, sarı satırlar inceleme bekliyor. Gri satırlar eşleşmedi. Önizleme kaydedilmez. Satır biçimi farklıysa mesaj kalıbını düzenle.
-4. **Takibi başlat** düğmesine bas. Canavarı, bölgeyi veya ikisini birlikte gir. İstersen oturuma “Solo” veya “4 kişilik parti” gibi bir not ekle. Son üç farklı farm hızlı seçim için gösterilir.
+4. Hammer takibi istiyorsan **Tamir alanı** ile aynı pencerede kalan adedi veya silahın dayanıklılık satırını seç. Önizlemede değeri oyunla karşılaştır. **Takibi başlat** düğmesine bas. Canavarı, bölgeyi veya ikisini birlikte gir. İstersen oturuma “Solo” veya “4 kişilik parti” gibi bir not ekle. Son üç farklı farm hızlı seçim için gösterilir.
 5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Yaklaşık bir saniye arayla yeni satırlar okunur. **Tarayıcıda aç** ile listelere bakabilirsin. Drop alanının üzerini kapatma. Tek ekran kullanıyorsan pencereleri yan yana yerleştir.
 6. Ara verirken **Duraklat** düğmesini kullan. Farmın bittiğinde **Bitir** ile oturumu geçmişe kaydet.
 
@@ -29,6 +29,28 @@ Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne
 | **Vazgeç** | Takip başlamaz. Duraklatılmış oturumun korunur. |
 
 ![Duraklatılmış farm örneği](docs/dashboard.png)
+
+## Genie ve tamir
+
+**Tarayıcıda aç → Canlı takip → Genie ve tamir → Giderleri düzenle** yolunu izle. Biten turu açmak için **Geçmiş → Rapor** seç. **Farmlar → Detaylar** altında aynı farmın oturumları için bilinen giderler ve gider sonrası fiyatlı drop değeri birlikte görünür. Satılmamış itemlerin değeri tahminidir.
+
+| Girdi | Hesap |
+|---|---|
+| Genie | Aktif süre × Genie kullanan karakter sayısı. Tüm karakterlerin toplam ücretsiz dakikası çıkarılır. 20 saatlik paket 11.000.000 coin ise bir karakter saatte 550.000 coin harcar. |
+| Genie Hammer | 30 kullanımlık paket 7.000.000 coin ise üç kullanım 700.000 coin eder. Yuvarlama toplam tutara uygulanır. |
+| RPR aralığı | Kesintisiz izlenen iki tekil tamir arasındaki aktif süre. Yeterli ölçüm olunca ortalama dakika, saniye ve saat başına tahmini tamir sayısı görünür. |
+
+Başlangıçta bir karakter varsayılır. Genie kullanmıyorsan karakter sayısını **0** yap. Birden fazla karakter aynı süre boyunca Genie çalıştırıyorsa sayıyı artır. Uygulama Genie düğmesini izlemez. Sürenin durması için takibi de duraklat. Canlı turdaki karakter sayısı ve paket fiyatları sonraki turlara aktarılır. Ücretsiz süre ve elle düzeltilen adet sadece ilgili turda geçerlidir.
+
+### Otomatik Hammer sayımı
+
+- Her uygulama açılışında önce **Alan seç** veya **Alanı değiştir** ile drop penceresini doğrula. **Tamir alanı** için yalnız bir karakterde bir sayaç seçebilirsin. Seçimden sonra değeri ekranda göstermek için üç saniyen var. Bu alan uygulama kapatılınca unutulur.
+- **Kalan Hammer adedi** için yalnız sayıyı çevrele. Kararlı 30 → 29 değişimi bir kullanım olarak kayda girer. Stok artışı gider yazılmaz. İlk okuma, kaybolan son sayı, belirsiz sıçramalar ve uzun görünürlük kesintileri kullanım olarak yorumlanmaz. Stok taşıma ile gerçek harcama ayırt edilemez.
+- **Silah dayanıklılığı** için örneğin `150 / 5000` satırını seç. Aynı üst sınırda düşük seviyeden en az %95 doluluğa doğrulanmış dönüş **tahmini** bir tamirdir. Otomatik ve elle tamir ayırt edilemez. Eşikler yazılımın okuma filtresidir. Gerçek tamir için sabit dakika varsayılmaz.
+- Sayaç ve drop alanı görünür kalsın. Ekran kapandığında, pencere örtüldüğünde, yazı çok küçük olduğunda veya sayaç sadece imleç üzerindeyken çıktığında ölçüm kaçabilir. Zamanlar okumanın doğrulandığı andır. Ölçümsüz sürede kesin Hammer adedi üretilmez. İki alanın da doğruluğunu ilk turda oyunla karşılaştır.
+- **Harcanan Hammer adedi** alanına bildiğin toplamı girersen hesapta bu değer kullanılır. Boş bırakırsan otomatik sayım geri gelir. Ham ölçüm geçmişi korunur. CSV yalnız drop satırlarını içerir.
+
+Paketler için [Genie rehberi](https://pvpers.gg/konu/knight-online-genie-kullanim-rehberi.542/) ve [Hammer kullanım bilgisi](https://www.kocuce.com.tr/konu/knight-online-genie-hammer-nedir.1776/) esas alındı. Fiyatlar örnektir ve panelden değiştirilebilir. Sunucudaki tamir aralığını canlı oyunda doğrulamadık.
 
 ## Tarayıcı paneli
 
@@ -80,7 +102,7 @@ Ekran görüntüleri bellekte işlenir. Uygulama bunları diske yazmaz, ağa gö
 
 ![SONARTECH kurulum ekranı](docs/setup.png)
 
-Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9 veya 0.10 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
+Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9, 0.10 veya 0.11 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. 0.12 eski kayıtları okur. Yeni gider kayıtları önceki uygulamalarda açılmaz. Önceki sürüme dönmek istiyorsan ilk kullanım öncesinde veri klasörünü yedekle. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
 
 ## Kaynaktan derleme
 
@@ -90,7 +112,7 @@ Windows x64, PowerShell, yerleşik .NET Framework C# derleyicisi ve Windows WinM
 .\build.ps1 -Test -Preview
 ~~~
 
-Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski iki orijinal uygulama dosyası varsa `-Previous09` ve `-Previous10` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
+Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski orijinal uygulama dosyaları varsa `-Previous09`, `-Previous10` ve isteğe bağlı `-Previous11` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
 
 [Ürün ve test planı](docs/PLAN.md)
 

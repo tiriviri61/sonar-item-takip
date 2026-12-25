@@ -204,6 +204,15 @@ internal static class LocalPanelTests
         Check(ArrayField(Query(list), "drops").Length == 1, "remove");
         Query("/api/price", 200, new { item = "Gümüş", price = (int?)null });
         Check(ArrayField(Query("/api/state"), "prices").Length == 0, "price removed");
+        var settings = new {run,characters=2,geniePrice=11000000,hammerPrice=7000000,freeMinutes=0,overrideCount=(int?)null};
+        Query("/api/costs",403,settings,"no-origin");
+        Query("/api/costs",400,new {run,characters=9,geniePrice=1,hammerPrice=7,freeMinutes=0,overrideCount=0});
+        Query("/api/costs",400,new {run,characters=1,geniePrice=1.5,hammerPrice=7,freeMinutes=0,overrideCount=0});
+        Query("/api/costs",400,new {run,characters=1,geniePrice=1,hammerPrice=7,freeMinutes=0});
+        Query("/api/costs",200,settings);
+        var costs=(Dictionary<string,object>)First(Query("/api/state"),"runs")["costs"];
+        Check(Convert.ToDecimal(costs["total"])==1333333 && (int)costs["count"]==1 && (bool)costs["partial"],"cost breakdown");
+        Check((string)First(Query(list),"repairs")["source"]=="stock","repair timeline");
     }
 
     [STAThread]
@@ -230,6 +239,8 @@ internal static class LocalPanelTests
             book.Save(previous, new Drop { Item = "Review", Player = "Nova", Qty = 20, Price = 35, Review = true });
             book.Finish(previous, 9);
             Run run = book.Begin("Kurt", "", "İlk");
+            book.Tick(run,3600);
+            book.ObserveMeter(run,false,1,1,30,29);
             Drop d = Reader.Parse("Lyra picked up [Gem]", "");
             book.Save(run, d);
             string runId = run.Id, dropId = d.Id, previousId = previous.Id;
@@ -256,7 +267,7 @@ internal static class LocalPanelTests
             }
             catch (SocketException) { stopped = true; }
             Check(stopped, "disposed panel no longer listens");
-            Check(changes == 7 && run.Drops.Count == 1 && run.Drops[0].Player == "Nova", "desktop sync");
+            Check(changes == 8 && run.Drops.Count == 1 && run.Drops[0].Player == "Nova", "desktop sync");
             Check(new Book(folder).Runs.Find(x => x.Id == previousId).Location == "Çayır", "saved browser label");
             Check(new Book(folder).Runs.Last().Drops.Single().Player == "Nova", "persisted");
             Console.WriteLine("Local panel checks passed: " + checks);

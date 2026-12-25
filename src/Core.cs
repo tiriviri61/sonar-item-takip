@@ -30,6 +30,7 @@ namespace Sonar
         public DateTime Start { get; set; }
         public DateTime? End { get; set; }
         public int Seconds { get; set; }
+        internal FarmCosts Costs;
         public List<Drop> Drops { get; set; }
         public Run() { Drops = new List<Drop>(); }
     }
@@ -182,7 +183,7 @@ namespace Sonar
 
     // One complete UTF-8 journal record per change. Text fields are encoded so
     // user input cannot inject another record. Only the open session is repriced.
-    public sealed class Book
+    public sealed partial class Book
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly Encoding Utf8 = new UTF8Encoding(false, true);
@@ -232,7 +233,7 @@ namespace Sonar
         static DateTime Time(string s) { return new DateTime(Int64.Parse(s, Inv), DateTimeKind.Local); }
         void Write(params object[] fields)
         {
-            if (fields[0].ToString() != "T") Revision++;
+            if (fields[0].ToString() != "T" && fields[0].ToString() != "O") Revision++;
             if (writeFailed) throw new IOException("Kayıt yarıda kaldı. Uygulamayı yeniden açın.");
             string line = String.Join("|", fields.Select(x => Convert.ToString(x, Inv))) + "\n";
             byte[] bytes = Utf8.GetBytes(line);
@@ -276,10 +277,12 @@ namespace Sonar
                     // Original S records have three fields. Labeled starts keep
                     // the same prefix, with all three labels in the same write.
                     var run = new Run { Id = f[1], Start = Time(f[2]) };
-                    if (f.Length == 6) RestoreLabel(run, f, 3);
+                    if (f.Length == 6 || f.Length == 9) RestoreLabel(run, f, 3);
                     else if (f.Length != 3) throw new InvalidDataException("Oturum başlığı okunamadı.");
+                    if (f.Length == 9) run.Costs = new FarmCosts(Int32.Parse(f[6], Inv), Int64.Parse(f[7], Inv), Int64.Parse(f[8], Inv));
                     Register(run);
                     break;
+                case "C": case "H": case "O": RestoreCosts(index[f[1]], f); break;
                 case "L": RestoreLabel(index[f[1]], f, 2); break;
                 case "T": index[f[1]].Seconds = Int32.Parse(f[2], Inv); break;
                 case "F":
@@ -345,10 +348,9 @@ namespace Sonar
                 Close(old, old.Seconds, old.Start.AddSeconds(old.Seconds));
             run.Id = Key();
             run.Start = DateTime.Now;
-            if (run.Monster.Length == 0 && run.Location.Length == 0)
-                Write("S", run.Id, run.Start.Ticks);
-            else
-                Write("S", run.Id, run.Start.Ticks, Encode(run.Monster), Encode(run.Location), Encode(run.Note));
+            run.Costs = defaults.ForNextRun();
+            Write("S", run.Id, run.Start.Ticks, Encode(run.Monster), Encode(run.Location), Encode(run.Note),
+                run.Costs.Characters, run.Costs.GeniePrice, run.Costs.HammerPrice);
             Register(run);
             checkpoint = 0;
             return run;
@@ -366,6 +368,7 @@ namespace Sonar
         }
         void Close(Run run, int activeSeconds, DateTime at)
         {
+            FlushCoverage(run);
             int seconds = Math.Max(run.Seconds, activeSeconds);
             Write("F", run.Id, at.Ticks, seconds);
             run.Seconds = seconds;

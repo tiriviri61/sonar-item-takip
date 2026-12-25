@@ -54,6 +54,22 @@ internal static class OpticsTests
                 if (one.Length != 1 || !one[0].Contains("Luna") || !one[0].Contains("Silver Rod"))
                     throw new Exception("Sparse drop row not recognized.");
             }
+            foreach (var number in new [] { "29", "17", "11", "9", "0", "150 / 5000" })
+            {
+                bool wear = number.Contains("/");
+                using (var image=new Bitmap(wear?150:43,32))
+                using (var g=Graphics.FromImage(image))
+                using (var font=new Font("Arial",18,FontStyle.Bold,GraphicsUnit.Pixel))
+                {
+                    g.Clear(Color.FromArgb(14,16,28));
+                    g.DrawString(number,font,Brushes.Gold,3,4);
+                    var lines=Optics.RecognizeAsync(image,true).GetAwaiter().GetResult();
+                    int max;
+                    Console.WriteLine("Counter OCR: {0}",string.Join(" | ",lines));
+                    if (RepairMeter.Parse(lines,wear,out max)!=(wear?150:Int32.Parse(number)) ||
+                        (wear && max!=5000)) throw new Exception("Counter recognition");
+                }
+            }
             try
             {
                 using (var image = new Bitmap(30, 10))

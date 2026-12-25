@@ -227,7 +227,7 @@ namespace Sonar
             if (method == "POST")
             {
                 if (route != "/api/price" && route != "/api/drop" && route != "/api/remove" &&
-                    route != "/api/label" && route != "/api/totals") return Missing();
+                    route != "/api/costs" && route != "/api/label" && route != "/api/totals") return Missing();
                 if (!h.ContainsKey("Content-Type") || length == 0 ||
                     !String.Equals(h["Content-Type"].Split(';')[0].Trim(), "application/json", StringComparison.OrdinalIgnoreCase))
                     return Bad();
@@ -280,7 +280,8 @@ namespace Sonar
             }
             return new { id = run.Id, start = Stamp(run.Start), end = run.End.HasValue ? Stamp(run.End.Value) : null,
                 monster = run.Monster, location = run.Location, note = run.Note,
-                seconds = run.Seconds, count, total, review, unpriced };
+                seconds = run.Seconds, count, total, review, unpriced,
+                costs = run.Costs == null ? null : run.Costs.Summary(run.Seconds) };
         }
 
         sealed class ItemTotal
@@ -370,10 +371,33 @@ namespace Sonar
             return value;
         }
 
+        static long Number(Dictionary<string, object> input, string key)
+        {
+            object raw;
+            if (!input.TryGetValue(key, out raw) || !(raw is int || raw is long)) throw new FormatException();
+            return Convert.ToInt64(raw, Inv);
+        }
+        Response SetCosts(Dictionary<string, object> input)
+        {
+            if (input.Count != 6 || !input.ContainsKey("overrideCount")) return Bad();
+            string id = Field(input, "run", 32);
+            Run r = book.Runs.Find(x => x.Id == id);
+            if (r == null) return Missing();
+            checked
+            {
+                book.Configure(r, new FarmCosts((int)Number(input, "characters"), Number(input, "geniePrice"),
+                    Number(input, "hammerPrice"), (int)Number(input, "freeMinutes"),
+                    input["overrideCount"] == null ? (int?)null : (int)Number(input, "overrideCount")));
+            }
+            changed();
+            return new Response { Json = new { ok = true } };
+        }
+
         // All mutable data and callbacks remain on the application's dispatcher.
         Response Api(string route, Dictionary<string, object> input)
         {
             if (route == "/api/totals") return Totals(input);
+            if (route == "/api/costs") return SetCosts(input);
             if (route == "/api/label") return Label(input);
             if (route == "/api/state")
             {
@@ -400,6 +424,11 @@ namespace Sonar
                 return new Response { Json = new {
                     id = r.Id, start = Stamp(r.Start), end = r.End.HasValue ? Stamp(r.End.Value) : null,
                     monster = r.Monster, location = r.Location, note = r.Note,
+                    costs = r.Costs == null ? null : r.Costs.Summary(r.Seconds),
+                    repairs = (r.Costs == null ? Enumerable.Empty<Repair>() : r.Costs.Repairs).Select(e => new {
+                        second = e.Second, qty = e.Qty, source = e.Durability ? "durability" : "stock",
+                        before = e.Before, after = e.After, at = Stamp(e.At), gap = e.Gap
+                    }).ToArray(),
                     seconds = r.Seconds, drops = r.Drops.Select(d => new {
                         id = d.Id, player = d.Player, item = d.Item, at = Stamp(d.At),
                         qty = d.Qty, price = d.Price, review = d.Review, text = d.Text ?? ""

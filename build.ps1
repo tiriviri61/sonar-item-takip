@@ -1,4 +1,4 @@
-param([switch]$Test,[switch]$Preview,[string]$Previous09,[string]$Previous10)
+param([switch]$Test,[switch]$Preview,[string]$Previous09,[string]$Previous10,[string]$Previous11)
 $ErrorActionPreference="Stop"
 Set-Location -LiteralPath $PSScriptRoot
 foreach($dir in @('build','out','docs')){
@@ -37,7 +37,8 @@ $images=foreach ($name in $artPaths) {
  $asset=[System.IO.File]::Create((Join-Path $PSScriptRoot 'build\Apostle.png'))
  try{$encoder.Save($asset)}finally{$asset.Dispose()}
 }
-$main=@('src\Style.cs','src\Core.cs','src\Optics.cs','src\Main.cs','src\Session.cs','src\Pages.cs','src\Farm.cs','src\LocalPanel.cs','/r:System.Web.Extensions.dll','/resource:src\Panel.html,Panel.html')
+$core=@('src\Core.cs','src\Costs.cs')
+$main=$core+@('src\Style.cs','src\Meter.cs','src\RepairTracking.cs','src\Optics.cs','src\Main.cs','src\Session.cs','src\Pages.cs','src\Farm.cs','src\LocalPanel.cs','/r:System.Web.Extensions.dll','/resource:src\Panel.html,Panel.html')
 Build-Sonar '/out:build\Art.exe' 'src\Style.cs' 'tests\Art.cs'
 & .\build\Art.exe
 if($LASTEXITCODE -ne 0){throw 'Icon error'}
@@ -45,20 +46,28 @@ $gui=@('/target:winexe','/win32icon:build\Sonar.ico','/win32manifest:app.manifes
 Build-Sonar @images @gui '/out:out\SonarItemTakip.exe' @main
 Build-Sonar @gui '/resource:build\Apostle.png,Apostle' '/out:out\SonarItemTakip-Setup.exe' '/resource:out\SonarItemTakip.exe,Tracker' 'src\Style.cs' 'src\Setup.cs'
 if($Test){
- Build-Sonar @images '/out:build\LocalPanelTests.exe' '/r:System.Web.Extensions.dll' '/resource:src\Panel.html,Panel.html' 'src\Core.cs' 'src\LocalPanel.cs' 'tests\LocalPanelTests.cs'
+ Build-Sonar @images '/out:build\LocalPanelTests.exe' @core '/r:System.Web.Extensions.dll' '/resource:src\Panel.html,Panel.html' 'src\LocalPanel.cs' 'tests\LocalPanelTests.cs'
  & .\build\LocalPanelTests.exe
  if($LASTEXITCODE -ne 0){throw 'Local panel tests failed'}
- Build-Sonar '/out:build\CoreTests.exe' 'src\Core.cs' 'tests\CoreTests.cs'
+ Build-Sonar '/out:build\CoreTests.exe' @core 'tests\CoreTests.cs'
  & .\build\CoreTests.exe
  if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
- Build-Sonar '/out:build\OpticsTests.exe' 'src\Optics.cs' 'src\Core.cs' 'tests\OpticsTests.cs'
+ Build-Sonar '/out:build\OpticsTests.exe' @core 'src\Optics.cs' 'src\Meter.cs' 'tests\OpticsTests.cs'
  & .\build\OpticsTests.exe
  if($LASTEXITCODE -ne 0){throw 'OCR tests failed'}
+ Build-Sonar '/out:build\MeterTests.exe' 'src\Meter.cs' 'tests\MeterTests.cs'
+ & .\build\MeterTests.exe
+ if($LASTEXITCODE -ne 0){throw 'Meter tests failed'}
+ Build-Sonar '/out:build\CostTests.exe' @core 'src\Meter.cs' 'tests\CostTests.cs'
+ & .\build\CostTests.exe
+ if($LASTEXITCODE -ne 0){throw 'Cost tests failed'}
 }
-if ($Previous09 -or $Previous10) {
+if ($Previous09 -or $Previous10 -or $Previous11) {
  if (!$Previous09 -or !$Previous10) {throw 'Provide both previous release files.'}
  Build-Sonar '/out:build\UpgradeTests.exe' '/main:Sonar.UpgradeTests' '/resource:out\SonarItemTakip.exe,Tracker' 'src\Style.cs' 'src\Setup.cs' 'tests\UpgradeTests.cs'
- & .\build\UpgradeTests.exe $Previous09 $Previous10
+ $previous=@($Previous09,$Previous10)
+ if ($Previous11) { $previous+=$Previous11 }
+ & .\build\UpgradeTests.exe @previous
  if($LASTEXITCODE -ne 0){throw 'Upgrade tests failed'}
 }
 if($Preview){

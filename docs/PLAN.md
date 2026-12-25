@@ -1,4 +1,4 @@
-# Sonar Item Takip · 0.11
+# Sonar Item Takip · 0.12
 
 ## Amaç
 Ekranda zaten görünen ganimet bildirimlerinden yerel bir farm günlüğü tutmak. Oyun belleğine, trafiğe, klavye ve fare girişlerine erişen bir oyun eklentisi yok. Bir satırda adı geçen karakter, item, miktar, saat ve varsa birim fiyat tutulur. İtemin satışını veya envanterden çıkışını izleyen bir muhasebe sistemi değildir.
@@ -23,7 +23,9 @@ Ekranda zaten görünen ganimet bildirimlerinden yerel bir farm günlüğü tutm
 - Eski kayıtların okunması, geçersiz adlar, ayrı tur, son tura devam, tarih süzme ve iki farm arasında yeniden gruplama.
 - Tarayıcı yalnızca bu bilgisayarın yerel bağlantısını kullanır. Geçersiz anahtar, kaynak ve istekleri reddet. Aktif oturumun adını tarayıcıdan değiştirmeye izin verme.
 - Yüksek kayıt sayısında item özetlerini en çok 75 oturumluk gruplarla getir. İnceleme bekleyenleri dışarıda bırak, aynı itemin bilinen ve eksik fiyatlı adetlerini ayır.
-- İzole klasörde kurulum ve kaldırmayı sına. Doğrulanan 0.9 ve 0.10 uygulamalarını güncelle. Bilinmeyen dosyaları ve kullanıcı günlüklerini koru.
+- İzole klasörde kurulum ve kaldırmayı sına. Doğrulanan 0.9, 0.10 ve 0.11 uygulamalarını güncelle. Bilinmeyen dosyaları ve kullanıcı günlüklerini koru.
+- Aktif karakter süresini, ücretsiz dakikaları ve paket fiyatlarını oturum düzeyinde hesapla. Tekil tamirlerin aralığını ölç. Stok düşüşleri ile dayanıklılıktan tahmin edilen kullanımları ayrı göster. İzlenmeyen aralıkları doldurma.
+- Yeniden açılışta eski kayıtlar, giderler ve tamir olaylarını koru. Miktar düzeltmesi otomatik sayımı geçersiz kılsın ama ölçümleri silmesin.
 
 ## Sınırlar
 Esas kayıt zamanı bilgisayarın okuma zamanıdır. Görüntünün kapanması, oyunun küçültülmesi, özdeş satırların ekranı doldurması, çok hızlı kayma veya tanıma hatası kayıp ya da yinelenme yaratabilir. Kullanıcı oyundaki mesajlarla karşılaştırarak kontrol etmelidir.

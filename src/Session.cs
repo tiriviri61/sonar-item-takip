@@ -57,9 +57,11 @@ internal partial class Dashboard {
   Put(stats,new Border{BorderBrush=Glow(90,"#00EACA88",0,"#95EACA88",.5,"#00EACA88",1),BorderThickness=M(1),Padding=M(25),Child=count},1,1);
   Put(hero,stats);
   Put(g,Ornament(hero),0,2);
-  var areaRow=Put(g,GridOf("* Auto"),0,4);
+  var areaRow=Put(g,GridOf("* Auto Auto"),0,4);
   Put(areaRow,Row(Pad(Glyph("area",Gold,19),0,0,10),T("Drop alanı",14,Fg,true),Pad(T(AreaString(area),13,Sub),12)));
-  var change=Put(areaRow,Btn(area.HasValue?"Alanı değiştir":"Alan seç",SelectArea,"","soft",35),1);
+  var repair=Put(areaRow,Pad(Btn(meterArea.HasValue?"Tamir alanı  ✓":"Tamir alanı",ChooseMeter,"hammer","soft",35),0,0,8),1);
+  repair.ToolTip="Kalan Genie Hammer adedi veya silah dayanıklılığı. Seçim için takip duraklatılır.";
+  var change=Put(areaRow,Btn(area.HasValue?"Alanı değiştir":"Alan seç",SelectArea,"","soft",35),2);
   if(active)change.ToolTip="Yeniden seçim için takip duraklatılır";
   string message=warning!=""?warning:hint!=""?hint:active?"Seçilen alan takip ediliyor.":live!=null?"Duraklatma sırasında yazılan satırlar kaydedilmez.":area.HasValue?"Başlatınca bu pencere küçülür. Drop mesajları görünür kalsın.":"Başlamak için oyundaki drop mesajlarını çevrele.";
   signal=Put(g,Pad(T(message,13,warning!=""?Gold:Sub),29,0,0,8),0,5);signal.ToolTip=message;

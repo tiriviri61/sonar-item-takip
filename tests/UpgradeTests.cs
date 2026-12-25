@@ -5,9 +5,9 @@ using System.Reflection;
 
 namespace Sonar
 {
-    // Build with Style.cs, Setup.cs, /main:Sonar.UpgradeTests and the 0.11
-    // executable embedded as Tracker. Pass the released 0.9 and 0.10 EXEs as
-    // two input paths. The test only reads those files, it never launches them.
+    // Build with Style.cs, Setup.cs, /main:Sonar.UpgradeTests and the new
+    // executable embedded as Tracker. Pass the released 0.9 and 0.10 EXEs,
+    // optionally followed by 0.11. These files are read but never launched.
     internal static class UpgradeTests
     {
         static int checks;
@@ -80,15 +80,15 @@ namespace Sonar
             Reject(() => Package.Remove(folder, null), "removal of altered file");
             Verify(File.ReadAllBytes(target).SequenceEqual(original) &&
                 File.ReadAllText(sentinel) == "unchanged", "Foreign data changed");
-            Console.WriteLine("{0} -> 0.11 passed, including rollback and file preservation.", version);
+            Console.WriteLine("{0} -> {1} passed, including rollback and file preservation.", version, Package.Release);
         }
 
         static int Main(string[] args)
         {
             try
             {
-                if (args.Length != 2)
-                    throw new ArgumentException("Usage: UpgradeTests.exe <0.9 exe> <0.10 exe>");
+                if (args.Length < 2 || args.Length > 3)
+                    throw new ArgumentException("Usage: UpgradeTests.exe <0.9 exe> <0.10 exe> [0.11 exe]");
                 string build = Path.GetFullPath("build");
                 if (!Directory.Exists(build) || (File.GetAttributes(build) & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("Run from the project directory with a local build folder.");
@@ -96,6 +96,7 @@ namespace Sonar
                 Directory.CreateDirectory(root);
                 Test(root, args[0], "0.9", "0.10");
                 Test(root, args[1], "0.10", "0.9");
+                if (args.Length == 3) Test(root, args[2], "0.11", "0.10");
                 Console.WriteLine("{0} upgrade checks passed.", checks);
                 return 0;
             }

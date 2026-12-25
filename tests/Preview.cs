@@ -62,6 +62,10 @@ internal static class Preview{
    var setup=new Setup(true);
    Render(setup.Artboard,"docs/setup.png",2);
    if(!Package.Install(tmp,link)||!Package.Match(tmp)||!File.Exists(link))throw new Exception("Package or shortcut error");
+   string expected=Package.Release+".0.0";
+   if(typeof(Setup).Assembly.GetName().Version.ToString()!=expected||
+      System.Diagnostics.FileVersionInfo.GetVersionInfo(Package.Exe(tmp)).FileVersion!=expected)
+    throw new Exception("The setup label and packaged application versions do not match.");
    if(!Package.Install(tmp,link))throw new Exception("Second installation error");
    var sentinel=Path.Combine(tmp,"personal.txt");File.WriteAllText(sentinel,"keep");
    Package.Remove(tmp,link);

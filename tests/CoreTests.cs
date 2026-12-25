@@ -175,7 +175,7 @@ internal static class CoreTests
         int before = File.ReadAllLines(journal).Length;
         Run farm = book.Begin(" ", "  Geçit  ", null);
         string[] rows = File.ReadAllLines(journal);
-        Check(rows.Length == before + 1 && rows.Last().Split('|').Length == 6, "single start record with labels");
+        Check(rows.Length == before + 1 && rows.Last().Split('|').Length == 9, "atomic start with labels and cost snapshot");
         Run reloaded = new Book(directory).Runs.Last();
         Check(reloaded.Monster == "" && reloaded.Location == "Geçit" && reloaded.Note == "" &&
             reloaded.Start == farm.Start && !reloaded.End.HasValue, "location-only start persisted");

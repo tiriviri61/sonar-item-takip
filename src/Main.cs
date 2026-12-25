@@ -80,7 +80,8 @@ internal partial class Dashboard: Ui {
  int Seconds(){return offset+(int)watch.Elapsed.TotalSeconds;}
  void Pause(){
   epoch++;active=false;timer.Stop();watch.Stop();
-  if(live!=null)book.Tick(live,Seconds());
+  if(live!=null){book.Tick(live,Seconds());book.FlushCoverage(live);}
+  BreakMeter();
  }
  void Go(){
   if(active){Pause();warning="";hint="";Render();return;}
@@ -93,6 +94,8 @@ internal partial class Dashboard: Ui {
    return;
   }
   if(prompt.Result!=live){live=prompt.Result;watch.Reset();offset=0;}
+  if(live.Costs==null)book.Configure(live,new FarmCosts());
+  BreakMeter();
   epoch++;active=true;covered=false;hint=warning="";emptyFrames=0;
   watch.Start();timer.Start();Render();
   WindowState=WindowState.Minimized;
@@ -111,6 +114,7 @@ internal partial class Dashboard: Ui {
    if(duration!=null)duration.Text=Hours(live.Seconds);
    var owner=SourceFor(area.Value);
    if(owner==IntPtr.Zero||owner==new System.Windows.Interop.WindowInteropHelper(this).Handle||(screenOwner!=IntPtr.Zero&&owner!=screenOwner)){
+    if(!covered)BreakMeter();
     covered=true;warning="Alan kapalı veya pencere değişti. Gerekirse alanı tekrar seç.";
     Title="Okuma bekliyor  •  Sonar Item Takip";
     if(signal!=null){signal.Text=warning;signal.Foreground=B(Gold);}return;
@@ -121,10 +125,16 @@ internal partial class Dashboard: Ui {
    if(generation!=epoch||!active||closing||SourceFor(area.Value)!=owner)return;
    emptyFrames=lines.Length==0?emptyFrames+1:0;
    warning=emptyFrames>=3?"Yazı okunamıyor. Seçili alanı kontrol et.":"";
-   if(signal!=null){signal.Text=warning==""?"Son okuma  "+DateTime.Now.ToString("HH:mm:ss"):warning;signal.Foreground=B(warning==""?Sub:Gold);}
    var drops=reader.Feed(lines);
    foreach(var d in drops)book.Save(live,d);
    if(drops.Count>0)UpdateAmount();
+   await SampleMeter(generation,owner);
+   if(generation!=epoch||!active||closing)return;
+   if(signal!=null){
+    signal.Text=(warning==""?"Son okuma  "+DateTime.Now.ToString("HH:mm:ss"):warning)+(meterStatus==""?"":"    ·    "+meterStatus);
+    signal.ToolTip=signal.Text;
+    signal.Foreground=B(warning==""?Sub:Gold);
+   }
   }catch(Exception ex){
    if(generation!=epoch)return;
    try{Pause();}catch{}
@@ -141,6 +151,7 @@ internal partial class Dashboard: Ui {
     await Task.Delay(280);
     var target=SourceFor(selection.Value);
     if(target==IntPtr.Zero)throw new InvalidOperationException("Alanı tek bir pencerenin içinde seç.");
+    if(screenOwner!=target)ClearMeter();
     screenOwner=target;area=selection;WriteConfig();
     var lines=await Optics.ReadAsync(area.Value);
     Show();Activate();Preview(lines);
