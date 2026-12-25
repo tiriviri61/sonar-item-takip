@@ -1,0 +1,10 @@
+/build/
+/out/
+*.user
+*.log
+*.csv
+*.ini
+*.tmp
+*.pdb
+.vs/
+.vscode/
