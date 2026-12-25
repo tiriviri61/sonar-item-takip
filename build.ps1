@@ -1,0 +1,69 @@
+param([switch]$Test,[switch]$Preview,[string]$Previous09,[string]$Previous10)
+$ErrorActionPreference="Stop"
+Set-Location -LiteralPath $PSScriptRoot
+foreach($dir in @('build','out','docs')){
+ if(!(Test-Path -LiteralPath $dir)){ $null=New-Item -Path $dir -ItemType Directory }
+}
+$fx=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+$csc=Join-Path $fx 'csc.exe'
+$flags=@('/nologo','/codepage:65001','/optimize+','/platform:x64','/r:System.Drawing.dll','/r:System.Xaml.dll',"/r:$fx\System.Runtime.dll","/r:$fx\System.Runtime.WindowsRuntime.dll","/r:$fx\WPF\PresentationCore.dll","/r:$fx\WPF\PresentationFramework.dll","/r:$fx\WPF\WindowsBase.dll")
+foreach($name in @('Foundation','Globalization','Graphics','Storage','Media')){
+ $flags+="/r:$env:WINDIR\System32\WinMetadata\Windows.$name.winmd"
+}
+function Build-Sonar {
+ & $csc @flags @args
+ if($LASTEXITCODE -ne 0){throw 'Compile error'}
+}
+# The browser and the Windows window share the same local artwork.
+$panelText=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'src\Panel.html'))
+$artPaths=[regex]::Matches($panelText,'assets/(?:[0-9]{8}|realms)\.(png|webp)') | ForEach-Object { $_.Value } | Sort-Object -Unique
+$images=foreach ($name in $artPaths) {
+ $source=Join-Path 'src' $name
+ if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing art: $name" }
+ "/resource:$source,$name"
+}
+# Setup needs only the top illustration. It also embeds the tracker as an unmodified file.
+. {
+ Add-Type -AssemblyName PresentationCore
+ $source=[System.Windows.Media.Imaging.BitmapImage]::new()
+ $source.BeginInit()
+ $source.CacheOption=[System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+ $source.UriSource=[uri](Resolve-Path -LiteralPath 'src\assets\realms.png').Path
+ $source.EndInit()
+ $bounds=[System.Windows.Int32Rect]::new(0,0,$source.PixelWidth,340)
+ $banner=[System.Windows.Media.Imaging.CroppedBitmap]::new($source,$bounds)
+ $encoder=[System.Windows.Media.Imaging.PngBitmapEncoder]::new()
+ $encoder.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($banner))
+ $asset=[System.IO.File]::Create((Join-Path $PSScriptRoot 'build\Apostle.png'))
+ try{$encoder.Save($asset)}finally{$asset.Dispose()}
+}
+$main=@('src\Style.cs','src\Core.cs','src\Optics.cs','src\Main.cs','src\Session.cs','src\Pages.cs','src\Farm.cs','src\LocalPanel.cs','/r:System.Web.Extensions.dll','/resource:src\Panel.html,Panel.html')
+Build-Sonar '/out:build\Art.exe' 'src\Style.cs' 'tests\Art.cs'
+& .\build\Art.exe
+if($LASTEXITCODE -ne 0){throw 'Icon error'}
+$gui=@('/target:winexe','/win32icon:build\Sonar.ico','/win32manifest:app.manifest')
+Build-Sonar @images @gui '/out:out\SonarItemTakip.exe' @main
+Build-Sonar @gui '/resource:build\Apostle.png,Apostle' '/out:out\SonarItemTakip-Setup.exe' '/resource:out\SonarItemTakip.exe,Tracker' 'src\Style.cs' 'src\Setup.cs'
+if($Test){
+ Build-Sonar @images '/out:build\LocalPanelTests.exe' '/r:System.Web.Extensions.dll' '/resource:src\Panel.html,Panel.html' 'src\Core.cs' 'src\LocalPanel.cs' 'tests\LocalPanelTests.cs'
+ & .\build\LocalPanelTests.exe
+ if($LASTEXITCODE -ne 0){throw 'Local panel tests failed'}
+ Build-Sonar '/out:build\CoreTests.exe' 'src\Core.cs' 'tests\CoreTests.cs'
+ & .\build\CoreTests.exe
+ if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
+ Build-Sonar '/out:build\OpticsTests.exe' 'src\Optics.cs' 'src\Core.cs' 'tests\OpticsTests.cs'
+ & .\build\OpticsTests.exe
+ if($LASTEXITCODE -ne 0){throw 'OCR tests failed'}
+}
+if ($Previous09 -or $Previous10) {
+ if (!$Previous09 -or !$Previous10) {throw 'Provide both previous release files.'}
+ Build-Sonar '/out:build\UpgradeTests.exe' '/main:Sonar.UpgradeTests' '/resource:out\SonarItemTakip.exe,Tracker' 'src\Style.cs' 'src\Setup.cs' 'tests\UpgradeTests.cs'
+ & .\build\UpgradeTests.exe $Previous09 $Previous10
+ if($LASTEXITCODE -ne 0){throw 'Upgrade tests failed'}
+}
+if($Preview){
+ Build-Sonar @images '/out:build\Preview.exe' '/main:Sonar.Preview' '/resource:out\SonarItemTakip.exe,Tracker' @main 'src\Setup.cs' 'tests\Preview.cs'
+ & .\build\Preview.exe
+ if($LASTEXITCODE -ne 0){throw 'Preview failed'}
+}
+Get-FileHash -LiteralPath 'out\SonarItemTakip.exe','out\SonarItemTakip-Setup.exe' -Algorithm SHA256 | ForEach-Object { $_.Hash.ToLower()+'  '+(Split-Path -Leaf $_.Path) } | Set-Content -Encoding ASCII -LiteralPath 'out\SHA256SUMS.txt'

@@ -1,0 +1,97 @@
+# Sonar Item Takip
+
+**SONARTECH · Windows x64 · 0.11**
+
+Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne dönüştüren Türkçe Windows uygulaması. Küçük takip penceresinden farmı başlat. Tarayıcıda aynı canavar ve slottaki turları birlikte incele, karakterlere göre dropları ayır ve saatlik verimi karşılaştır.
+
+[Kurulum paketini indir](downloads/SonarItemTakip-Setup.exe?raw=1) · [Taşınabilir uygulama](downloads/SonarItemTakip.exe?raw=1) · [SHA-256](downloads/SHA256SUMS.txt)
+
+![Takip penceresi](docs/start.png)
+
+## İlk farm
+
+1. Windows x64 bilgisayarında **SonarItemTakip-Setup.exe** dosyasını çalıştır veya taşınabilir sürümü aç. Bu sürüm dijital imza taşımaz. Kurulum kullanıcı klasörüne yapılır. Başlat menüsü kısayolu isteğe bağlıdır.
+2. Oyunu pencere veya kenarlıksız pencere modunda aç. **Alan seç** ile yalnızca drop satırlarını çevrele. Özel mesajları ve diğer uygulamaları alan dışında bırak. Esc ile vazgeçebilirsin.
+3. **Okuma önizlemesi** metinleri gösterir. Yeşil satırlar eşleşti, sarı satırlar inceleme bekliyor. Gri satırlar eşleşmedi. Önizleme kaydedilmez. Satır biçimi farklıysa mesaj kalıbını düzenle.
+4. **Takibi başlat** düğmesine bas. Canavarı, bölgeyi veya ikisini birlikte gir. İstersen oturuma “Solo” veya “4 kişilik parti” gibi bir not ekle. Son üç farklı farm hızlı seçim için gösterilir.
+5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Yaklaşık bir saniye arayla yeni satırlar okunur. **Tarayıcıda aç** ile listelere bakabilirsin. Drop alanının üzerini kapatma. Tek ekran kullanıyorsan pencereleri yan yana yerleştir.
+6. Ara verirken **Duraklat** düğmesini kullan. Farmın bittiğinde **Bitir** ile oturumu geçmişe kaydet.
+
+![Farm bilgileri ve tur seçimi](docs/farm.png)
+
+### Ara verirken ve slot değiştirirken
+
+| Seçim | Sonuç |
+|---|---|
+| Aynı canavar ve slotla **Devam et** | Kayıtlar ve geçen süre korunur. Notu değiştirebilirsin. |
+| Aynı yerde **Yeni oturum** | Önceki tur kaydedilir. Yeni sayaç sıfırdan başlar. Her iki tur aynı farm başlığında görünür. |
+| Canavar veya slot değişikliği | Form uyarı gösterir. Onayladığında önceki oturum kapanır ve yeni farm ayrı izlenir. |
+| **Vazgeç** | Takip başlamaz. Duraklatılmış oturumun korunur. |
+
+![Duraklatılmış farm örneği](docs/dashboard.png)
+
+## Tarayıcı paneli
+
+![Farm kartları ve saatlik verim karşılaştırması](docs/farms.png)
+
+**Coin / saat** ve **Item / saat** düğmeleri karşılaştırmayı seçtiğin ölçüte göre sıralar. Bir kartın **Detaylar** bölümünde aynı slottaki turları yan yana inceleyebilirsin. Canlı takipteki basamaklı çizgi her onaylı kayıttan sonra toplam değeri veya adedi gösterir. Sağdaki halka grafik onaylanmış itemlerin karakterlere göre dağılımını gösterir. Bir karaktere tıklayarak grafiği ve listeyi filtreleyebilirsin.
+
+Apostle, Troll ve Harpy için farklı sahneler var. Diğer canavarlar genel bir manzarayla gösterilir. Bu sürüm 11 itemi tam adıyla görsele bağlar. Eşleşmeyen item adı ve adedi korunur, görsel yerinde çizgi görünür. [Görsel kaynakları ve simge listesi](docs/ARTWORK.md)
+
+
+**Tarayıcıda aç** düğmesi, aynı bilgisayardaki varsayılan tarayıcıyı açar. Adres yalnızca yerel bilgisayarda çalışır. Tarayıcıyı kapatabilirsin, Windows uygulaması takibe devam eder. Uygulamayı kapatırsan bağlantı sona erer. Sonraki açılışta düğmeyi yeniden kullan.
+
+- **Farmlar** aynı canavar ve bölgeyi tek başlıkta toplar. Büyük ve küçük harf farklarıyla gereksiz boşlukları yok sayar. Farklı notlar aynı farm altında ayrı turlarda gösterilebilir. Arama bir notla eşleştiğinde o farmın seçilen tarihlerdeki tüm turlarını gösterir.
+- Bugün, son 7 gün veya son 30 gün için oturum başlangıçlarını filtrele. Süre, item sayısı, toplam coin, item/saat veya coin/saat ile sırala. **Detaylar** her itemin adedini, saatlik adedini, fiyatsız miktarını ve bilinen değerini gösterir. Altındaki oturumları **Rapor** ile aç.
+- **Canlı takip** bölümünde karakter seçerek kayıtları süz. **Toplamlar** itemleri birleştirir. **İnceleme** ile şüpheli satırları kontrol et. Kalem simgesiyle yanlışları düzeltebilir, **Kayıt ekle** ile eksikleri girebilirsin.
+- **Geçmiş** bölümünde bitmiş bir oturumun kalem simgesiyle canavar, bölge ve notunu değiştirebilirsin. Önceki sürümden gelen adsız oturumlar **İsimsiz farm** altında görünür. Ad verdiğinde droplar yeni başlığa geçer.
+- **CSV aktar** açık raporun tamamını UTF-8 olarak dışa aktarır. Dosya karakter adlarını, farm bilgilerini ve notları içerebilir.
+
+Kaynak arşivini açıp [örnek paneli](src/Panel.html) tarayıcıda çalıştırarak dört kurgusal oturumu inceleyebilirsin. Panel dosyasıyla birlikte `src/assets` klasörünü de koru. Derlenmiş uygulamaya tüm görseller dahildir. Örnek karakterler ve fiyatlar kurgusaldır. Dosya önizlemesinde kişisel günlüğe erişim yoktur.
+
+![Örnek verilerle canlı panel](docs/live.png)
+
+## Mesaj kalıbı
+
+Otomatik tanıma örnekleri aşağıdadır. Bunlar gerçek oyun ekranıyla henüz doğrulanmamış test verileridir.
+
+~~~text
+Nova has obtained [Magic Stone] x2
+Echo picked up Silver Gem x3
+Luna [Blue Box] x5 aldı
+~~~
+
+Satırlar farklıysa **Mesaj kalıbı → Özel kalıp** alanında oyundaki sabit metni ve noktalama işaretlerini aynen bırak. Değişen alanlara `{player}`, `{item}` ve varsa `{qty}` yaz. Örneğin `{player} obtained [{item}] x{qty}`. Oyundaki satırı deneme alanına yapıştırıp sonucu kontrol et ve kalıbı kaydet. Özel kalıp etkinse otomatik eşleştirme yerine o kalıp kullanılır. Otomatik tanımaya dönmek için kalıbı boşaltıp kaydet.
+
+- Okunamayan adetler ve kuşkulu satırlar onaylanmadan toplamlara girmez. Her OCR hatası otomatik fark edilemez.
+- **Fiyat listesi** elle girilen tam birim coin değerlerini kullanır. Fiyatsız kayıtlar item adedine dahildir. Değer tahminleri yalnızca birim fiyatı bilinen onaylı kayıtlara dayanır. Geçmiş oturumlar yeni fiyatlardan etkilenmez.
+- Saatlik değer, bilinen toplam coin değerinin toplam takip süresine bölünmesiyle hesaplanır. İnceleme bekleyen satırlar ve duraklatılan süre hariçtir. Alan kapandığında sayaç ilerleyebileceği için ara verirken duraklat. Günlük ve son yedi günlük geçmiş, bitmiş oturumları başlangıç tarihine göre gruplar.
+- Satış, vergi, envanterden çıkış ve oyun içi pazar takibi yoktur.
+
+## Sınırlar ve gizlilik
+
+Windows'un yerel OCR motoru, .NET Framework 4.8 ve bir OCR dili gerekir. Windows 11 x64 üzerinde sentetik renkli satırlarla sınanmıştır. Gerçek oyun yazısı, ekran ölçeği ve çoklu monitör davranışı için kullanıcı doğrulaması gerekir. Çok hızlı kayan metinler, üst üste binen pencereler, satır kaymaları, iki satıra bölünmüş mesajlar ve tamamen aynı görüntüye yol açan tekrarlar eksik veya fazla kayda yol açabilir.
+
+Seçilen bölge ekran koordinatlarına bağlıdır. Okuma sırasında bölgenin köşeleri ve merkezi farklı bir pencere gösterirse okuma bekler. Bu kontrol her örtüşmeyi yakalayamaz. Pencereyi taşır, yeniden açar veya ölçeği değiştirirsen bölgeyi yeniden seç. Başka işlere geçmeden önce takibi duraklat. Devam edildiğinde ilk görüntü yeniden başlangıç kabul edilir.
+
+Ekran görüntüleri bellekte işlenir. Uygulama bunları diske yazmaz, ağa göndermez. Oyun belleği veya ağ trafiği okunmaz, oyuna girdi gönderilmez. Tarayıcı paneli 127.0.0.1 üzerinde rastgele bir port ve geçici erişim anahtarı kullanır. Panel adresini paylaşma. Mesaj kalıbına uyan satır metni, karakter adları, farm bilgileri, ayarlar ve fiyatlar yerel olarak `%LOCALAPPDATA%\Sonartech\ItemTakip\Data` klasöründe tutulur. Günlük şifreli değildir. Rapordan kaldırılan satır işlem geçmişinde kalır. Uygulamayı kapattıktan sonra kişisel kayıtları ayrıca yönetebilirsin. Otomatik bulut yedeklemesi yoktur.
+
+## Kurulum ve kaldırma
+
+![SONARTECH kurulum ekranı](docs/setup.png)
+
+Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9 veya 0.10 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
+
+## Kaynaktan derleme
+
+Windows x64, PowerShell, yerleşik .NET Framework C# derleyicisi ve Windows WinMetadata dosyaları gerekir. Paket indirme adımı yoktur.
+
+~~~powershell
+.\build.ps1 -Test -Preview
+~~~
+
+Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski iki orijinal uygulama dosyası varsa `-Previous09` ve `-Previous10` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
+
+[Ürün ve test planı](docs/PLAN.md)
+
+Bağımsız bir SONARTECH projesidir. Knight Online ile resmî bağlantısı yoktur.
