@@ -21,10 +21,10 @@ internal partial class Dashboard {
   }catch(Exception e){Error(e);}
  }
  void UpdateAmount(){
-  if(amount!=null)amount.Text=live==null?"0":Num(live.Drops.Where(d=>!d.Review).Sum(d=>(long)d.Qty));
+  if(amount!=null)amount.Text=live==null?"0":Num(PartyLog?live.Drops.Count(d=>!d.Excluded):live.Drops.Where(d=>!d.Review).Sum(d=>(long)d.Qty));
  }
  void Render(){
-  Title=active?"Takip açık  •  Sonar Item Takip":"Sonar Item Takip";
+  Title=active?(covered?"Okuma bekliyor":windowMode?"Pencere takibi açık":"Takip açık")+"  •  Sonar Item Takip":"Sonar Item Takip";
   work.Children.Clear();
   var g=Put(work,Pad(GridOf("","42 16 150 14 38 36 1 *"),22,17,22,12));
   var top=Put(g,GridOf("* Auto Auto"));
@@ -52,9 +52,16 @@ internal partial class Dashboard {
   amount=T("0",35,Gold,true);UpdateAmount();
   duration.FontFamily=amount.FontFamily=new FontFamily("Bahnschrift");
   var clock=Row(Pad(Glyph("clock",Gold,14),0,0,7),Caps("OTURUM SÜRESİ",11,"#DCD5C7"));
-  var total=Row(Pad(Glyph("crystal",Gold,14),0,0,7),Caps("TOPLAM İTEM",11,"#DCD5C7"));
-  Put(stats,Stack(clock,Pad(duration,0,3)),0,1);
+  var total=Row(Pad(Glyph("crystal",Gold,14),0,0,7),Caps(PartyLog?"DROP BİLDİRİMİ":"TOPLAM İTEM",11,"#DCD5C7"));
   var count=Stack(total,Pad(new Viewbox{Child=amount,Height=42,HorizontalAlignment=HorizontalAlignment.Left,StretchDirection=StretchDirection.DownOnly},0,3));
+  count.Background=Brushes.Transparent;
+  if(live!=null){
+   count.Cursor=System.Windows.Input.Cursors.Hand;
+   System.Windows.Automation.AutomationProperties.SetName(count,"Anlık droplar");
+   count.MouseEnter+=delegate{if(peek!=null)peek.FromCounter(count);};
+   count.MouseLeftButtonUp+=delegate{if(peek!=null)peek.Toggle(count);};
+  }
+  Put(stats,Stack(clock,Pad(duration,0,3)),0,1);
   Put(stats,new Border{BorderBrush=Glow(90,"#00EACA88",0,"#95EACA88",.5,"#00EACA88",1),BorderThickness=M(1),Padding=M(25),Child=count},1,1);
   Put(hero,stats);
   Put(g,Ornament(hero),0,2);
@@ -64,11 +71,11 @@ internal partial class Dashboard {
   repair.ToolTip="Kalan Genie Hammer adedi veya silah dayanıklılığı. Seçim için takip duraklatılır.";
   var change=Put(areaRow,Btn(area.HasValue?"Alanı değiştir":"Alan seç",SelectArea,"","soft",35),2);
   if(active)change.ToolTip="Yeniden seçim için takip duraklatılır";
-  string message=warning!=""?warning:hint!=""?hint:active?"Seçilen alan takip ediliyor.":live!=null?"Duraklatma sırasında yazılan satırlar kaydedilmez.":area.HasValue?"Başlatınca bu pencere küçülür. Drop mesajları görünür kalsın.":"Başlamak için oyundaki drop mesajlarını çevrele.";
+  string message=warning!=""?warning:hint!=""?hint:active?"Seçilen alan takip ediliyor.":live!=null?"Duraklatma sırasında yazılan satırlar kaydedilmez.":area.HasValue?(windowMode?"Oyun arkada kalabilir. Görev çubuğuna küçültme.":"Masaüstü okumasında günlük görünür kalsın."):"Başlamak için oyundaki drop mesajlarını çevrele.";
   signal=Put(g,Pad(T(message,13,warning!=""?Gold:Sub),29,0,0,8),0,5);signal.ToolTip=message;
   Put(g,new Border{Background=Glow(0,"#8E755230",0,"#493B3329",.6,"#8E755230",1)},0,6);
   var foot=Put(g,Pad(GridOf("* Auto Auto"),0,7),0,7);
-  Put(foot,Row(Glyph("shield",Gold,16),Pad(T("Yerel kayıt",12,Sub,true),7)));
+  Put(foot,Row(Glyph("shield",Gold,16),Pad(T(windowMode?"Pencere  ·  Yerel kayıt":"Ekran  ·  Yerel kayıt",12,Sub,true),7)));
   if(live!=null)Put(foot,Pad(Btn("Bitir",Finish,"stop","danger",41),0,0,10),1);
   var start=Put(foot,Btn(active?"Duraklat":live!=null?"Devam et":"Takibi başlat",Go,active?"pause":"play","primary",43),2);
   start.Width=187;

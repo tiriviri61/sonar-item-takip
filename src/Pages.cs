@@ -25,6 +25,7 @@ internal partial class Dashboard {
   var w=Dialog("Mesaj kalıbı",group);
   var input=Field(pattern,"Özel mesaj kalıbı");
   var names=Field(roster,"Parti üyeleri");
+  var byWindow=new CheckBox{Content="Knight Online penceresini arka planda oku",IsChecked=windowMode,IsEnabled=!active,Foreground=B(Fg),FontSize=14};
   var detail=new CheckBox{Content="Küçük yazılar için 3× büyütme",IsChecked=fine,Foreground=B(Fg),FontSize=14};
   var sample=Field("Nova obtained [Silver Gem] x2","Örnek satır");
   var result=Wrap("",14,Mint);
@@ -42,18 +43,24 @@ internal partial class Dashboard {
     if((fmt+list).Any(Char.IsControl))throw new FormatException("Bilgileri tek satırda yaz.");
     var parsed=new Reader(fmt,list);
     var oldPattern=pattern;var oldRoster=roster;var oldFine=fine;
-    pattern=fmt;roster=list;fine=detail.IsChecked==true;
-    try{WriteConfig();}catch{pattern=oldPattern;roster=oldRoster;fine=oldFine;throw;}
+    var oldMode=windowMode;var oldCrop=crop;
+    pattern=fmt;roster=list;fine=detail.IsChecked==true;windowMode=byWindow.IsChecked==true;
+    if(oldMode!=windowMode)crop=null;
+    try{WriteConfig();}catch{pattern=oldPattern;roster=oldRoster;fine=oldFine;windowMode=oldMode;crop=oldCrop;throw;}
+    if(oldMode!=windowMode){ClearMeter();screenOwner=IntPtr.Zero;}
     reader=parsed;epoch++;ResetFrames();w.Close();hint="Okuma ayarları kaydedildi.";Render();
    }catch(Exception e){result.Text=e.Message;result.Foreground=B(Gold);}
   },"check","primary");
 
+  group.Children.Add(byWindow);
+  group.Children.Add(Pad(Wrap(active?"Kaynağı değiştirmek için önce takibi duraklat.":"Kapalıysa yalnızca ekranda görünen alan okunur. Oyun içindeki günlüğü açık tut.",13),0,6,0,12));
   group.Children.Add(details);
   group.Children.Add(Pad(Entry("Parti üyeleri  ·  isteğe bağlı",names),0,18));
   group.Children.Add(Wrap("En fazla 8 adı virgülle ayır. Liste dışı adlar incelemeye gider. Boş bırakırsan tüm karakterler izlenir.",13));
   group.Children.Add(Pad(detail,0,16));
   group.Children.Add(Pad(Wrap("Yoğun akışta varsayılan 2× büyütmeyi kullan. Değiştirirsen alan önizlemesini tekrar kontrol et.",13),0,6));
-  group.Children.Add(Pad(Entry("Özel kalıp  ·  isteğe bağlı",input),0,18));
+  group.Children.Add(Pad(Row(Btn("Parti dropları",delegate{input.Text="{player} got {item}";sample.Text="Nova got Potion of Soul";test();},"user","soft",32),Pad(T("Mor yazılar · Adet yerine bildirim sayar",12,Sub),9)),0,14));
+  group.Children.Add(Pad(Entry("Özel kalıp  ·  isteğe bağlı",input),0,14));
   group.Children.Add(Entry("Deneme satırı",sample));
   group.Children.Add(result);
   group.Children.Add(Pad(Row(save,Pad(Btn("Otomatik tanıma",delegate{input.Text="";test();},"","ghost"),8)),0,19));

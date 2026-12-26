@@ -12,7 +12,10 @@ using System.Threading.Tasks;
 namespace Sonar {
 internal static class Package {
  internal enum State { Missing, Current, Previous, Blocked }
- internal const string Release="0.13";
+ internal const string Release="0.16";
+ const string Sha015="02b0418bdd67133b16978292d633e50b2f24472018897a0dd34941dd45dd8742";
+ const string Sha014="7531a90dbf4fceffc68fcc0b1ffd3c555a2f3fcb8503e1f57896310e552ee5a6";
+ const string Sha013="6467eb789dba67449291254f33cda3e7b5df5dcd7faec6b9cb3279dffa684c03";
  const string Sha09="125dad2a44c5f8f9c277a6278b65c5f0b9dfd0c45a528442d4ed19146121ec20";
  const string Sha010="f2b71e33c14a2daa16f779891d82275d8fc853088f0d27a1f832257f26523960";
  const string Sha011="42e114938c371b5987473fd6dcfece94961add576f9881b946a293f1ccad1acb";
@@ -43,13 +46,16 @@ internal static class Package {
  static string Previous(string path){
   Plain(path);
   using(var input=File.OpenRead(path)){
-   if(input.Length!=140288&&input.Length!=188928&&input.Length!=3573760&&input.Length!=3617280)return null;
+   if(input.Length!=140288&&input.Length!=188928&&input.Length!=3573760&&input.Length!=3617280&&input.Length!=3623424&&input.Length!=3634688&&input.Length!=3651584)return null;
    using(var sha=SHA256.Create()){
     string digest=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
     if(digest==Sha09)return "0.9";
     if(digest==Sha010)return "0.10";
     if(digest==Sha011)return "0.11";
     if(digest==Sha012)return "0.12";
+    if(digest==Sha013)return "0.13";
+    if(digest==Sha014)return "0.14";
+    if(digest==Sha015)return "0.15";
     return null;
    }
   }
@@ -199,7 +205,7 @@ internal class Setup:Ui {
   var choice=new CheckBox{Content=T("Başlat menüsüne kısayol ekle",14),IsChecked=true,VerticalContentAlignment=VerticalAlignment.Center};
   choice.Template=(ControlTemplate)System.Windows.Markup.XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='CheckBox'><StackPanel Orientation='Horizontal' Background='Transparent'><Border x:Name='b' Width='19' Height='19' BorderBrush='#AF8B4F' BorderThickness='1' Background='#221C15' CornerRadius='5' Margin='0,0,10,0'><Path x:Name='c' Data='M3,9 L7,13 14,5' StrokeThickness='2' Stroke='#281B0C' Opacity='0'/></Border><ContentPresenter VerticalAlignment='Center'/></StackPanel><ControlTemplate.Triggers><Trigger Property='IsChecked' Value='True'><Setter TargetName='b' Property='Background' Value='#EACA88'/><Setter TargetName='c' Property='Opacity' Value='1'/></Trigger></ControlTemplate.Triggers></ControlTemplate>");
   choice.Cursor=System.Windows.Input.Cursors.Hand;
-  var feedback=Wrap(blocked?"Bu paket yalnızca orijinal 0.9, 0.10, 0.11 ve 0.12 sürümlerini güncelleyebilir.":
+  var feedback=Wrap(blocked?"Bu paket yalnızca orijinal 0.9–0.15 sürümlerini güncelleyebilir.":
    upgrade?previous+" sürümü doğrulandı. Güncellemeden önce uygulamayı kapat. Oturumların, fiyatların ve ayarların korunur.":
    present?"Yalnızca bu paketle eşleşen uygulama ve kısayolu kaldırılır.":
    "Yalnızca bu kullanıcı için kurulur. Windows açıldığında otomatik başlamaz. Kaldırmak için bu paketi yeniden aç.",13,blocked?Gold:Sub);

@@ -61,6 +61,7 @@ namespace Sonar
         {
             BreakMeter();
             meterArea = null;
+            meterCrop = null;
             meter = null;
         }
 
@@ -86,27 +87,33 @@ namespace Sonar
                 Show(); Activate();
                 var read = durability ? "Dayanıklılık   " + value + " / " + max : "Kalan Hammer   " + value;
                 if (!Confirm("Sayaç önizlemesi",read + "\nBu değeri oyunla karşılaştır. Takip başladığında ilk kararlı okuma başlangıç kabul edilir.", "Alanı kullan")) return;
+                if(windowMode)meterCrop=WindowCapture.Relative(WindowCapture.BoundsOf(screenOwner),a);
                 meterWear = durability;
                 meterArea = a;
                 meter = new RepairMeter(durability);
                 BreakMeter();
-                hint = read + "   ·   Takip sırasında görünür bırak.";
+                hint = read + (windowMode?"   ·   Oyun penceresine bağlandı.":"   ·   Takip sırasında görünür bırak.");
             }
             catch (Exception ex) { if (!closing) { Show(); Activate(); Error(ex); } }
             finally { if (!closing) { Show(); Activate(); Render(); } }
         }
 
-        async Task SampleMeter(int generation, IntPtr owner)
+        async Task SampleMeter(int generation, IntPtr owner, System.Drawing.Bitmap image)
         {
             if (!meterArea.HasValue || meter == null) return;
             var a = meterArea.Value;
             string[] lines;
             try
             {
-                if (SourceFor(a) != owner) { MeterHidden(); return; }
-                lines = await Optics.ReadAsync(a,true);
+                if (windowMode) {
+                    if (image==null) { MeterHidden(); return; }
+                    lines = await Optics.RecognizeAsync(image,true);
+                } else {
+                    if (SourceFor(a) != owner) { MeterHidden(); return; }
+                    lines = await Optics.ReadAsync(a,true);
+                }
                 if (generation != epoch || !active || closing) return;
-                if (SourceFor(a) != owner) { MeterHidden(); return; }
+                if (windowMode ? capture==null || !capture.Valid : SourceFor(a) != owner) { MeterHidden(); return; }
             }
             catch (Exception ex)
             {

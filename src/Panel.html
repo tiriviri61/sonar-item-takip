@@ -209,17 +209,62 @@ footer{border-top:1px solid #c79d571c;padding-top:15px;color:#909cac;margin-top:
  .expenseLine span:only-child{grid-column:1/-1}.expenseLine span{min-width:0}
 }
 @media(max-width:420px){.costForm .pair{grid-template-columns:1fr;gap:0}.costForm .btn{padding:7px 9px}}
+.partyAlerts{border-top:1px solid #ad925754;border-bottom:1px solid #ad925754;background:linear-gradient(115deg,#241f1b,#111822 60%)}
+.partyAlerts .tablewrap{max-height:290px}.partyAlerts th{position:sticky;top:0}.partyAlerts .sub{margin-top:5px}
+.partyAlerts .chapter{font-size:19px}.partyAlerts .gold{font-weight:600}
+#quick{margin-left:auto;position:relative;z-index:8}
+#quick:not([hidden])+#local{display:none}
+#quickButton{gap:8px;font-weight:500;padding:8px 12px;background:linear-gradient(110deg,#2e271c,#131b24);border-color:#b8965773}
+#quickButton[aria-expanded=true]{border-color:var(--gold)}
+#quickButton .ico{width:16px;color:var(--gold)}
+#quickTray{position:absolute;top:100%;right:0;width:min(440px,94vw);padding-top:8px}
+#quickTray .card{box-shadow:0 18px 45px #000b;border:1px solid #987c49;background:linear-gradient(155deg,#1b232e,#0d131c 78%);max-height:calc(100dvh - 85px);overflow:auto}
+#quickTotals{padding:13px 16px 10px;line-height:1.6;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+#quickTotals b{color:var(--gold);font-weight:600}
+#quickMembers{display:flex;gap:5px;align-items:center;overflow-x:auto;scrollbar-width:thin;padding:9px 10px;background:#0c121d;border-bottom:1px solid var(--edge)}
+#quickMembers button{display:flex;flex:none;align-items:center;gap:7px;max-width:72%;padding:7px 10px;border-radius:6px;font-size:13px;color:#c8d1db}
+#quickMembers button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickMembers button b{font-size:11px;font-weight:600;color:var(--sub)}
+#quickMembers button:hover{background:#202938}
+#quickMembers [aria-pressed=true]{border-color:#a58b5970;background:linear-gradient(#393026,#24211e);color:var(--gold)}
+#quickMembers [aria-pressed=true] b{color:var(--gold)}
+#quickList{max-height:min(265px,36dvh);overflow:auto;scrollbar-gutter:stable}
+#quickList button{display:grid;width:100%;grid-template-columns:minmax(0,1fr) auto 65px;gap:10px;align-items:center;text-align:left;padding:9px 12px;font-size:13px;border-bottom:1px solid #fff1}
+#quickList button:hover,#quickList [aria-pressed=true]{background:#dfb56914;border-left-color:#f2c47b}
+#quickList button:focus-visible{outline-offset:-2px}
+#quickList .item{min-width:0;font-size:13px}
+#quickList .item img,#quickList .noArt{width:27px;height:27px}
+#quickList .item span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickList small{font-size:12px;text-align:right}
+#quickDetail{padding:11px 16px 13px;overflow-wrap:anywhere;background:#080c1373;max-height:min(180px,27dvh);overflow:auto}
+#quickDetail .between{margin-top:6px;gap:12px;align-items:flex-start;font-size:13px}
+#quickDetail small{font-size:12px}
+@media(max-width:970px){.bar:has(#quick:not([hidden])){flex-wrap:wrap;gap:8px;padding-top:10px}.bar:has(#quick:not([hidden])) nav{order:3;width:100%;justify-content:space-between}.bar:has(#quick:not([hidden])) .nav{height:43px}}
+@media(max-width:400px){#quickButton{padding:6px 9px;min-height:32px;font-size:12px}#quickButton .ico{display:none}#quickList button{gap:7px;padding:8px}}
+@media(max-width:325px){#quickTray{left:0;right:auto}#quick{margin-left:0;width:100%}}
 </style>
 <header><div class="bar">
 <div class="brand"><svg viewBox="-54 -54 108 108" width="42" height="42" aria-hidden="true"><path stroke="#edc580" stroke-width="4" fill="none" d="M-46 7A47 47 0 0 1 28 -38M46 -8A47 47 0 0 1 -27 38"/><path d="M0 -36L28 -11 0 37 -28 -11Z" fill="#f7cf80"/><path d="M0 -36L28 -11 5 -5 -28 -11Z" fill="#ffecbe"/><path d="M-28 -11L5 -5 0 37Z" fill="#bc893c"/><path fill="#865421" d="M-10 -9L5 -5 0 37Z"/></svg>
 <div><b>SONARTECH</b><small>Sonar Item Takip</small></div></div>
-<nav aria-label="Gezinme"></nav><div class="row" id="local"></div></div></header>
+<nav aria-label="Gezinme"></nav>
+<div id="quick" hidden>
+ <button type="button" id="quickButton" class="btn" aria-controls="quickTray" aria-expanded="false"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 9L7 3H17L22 9 12 21Z M2 9H22 M12 21L8 9 12 3 16 9Z"/></svg>Anlık droplar</button>
+ <div id="quickTray" hidden>
+  <section class="card" aria-label="Oturumdaki drop bildirimleri">
+   <div id="quickTotals"></div>
+   <div id="quickMembers" role="group" aria-label="Parti üyeleri"></div>
+   <div id="quickList"></div>
+   <div id="quickDetail" role="status"></div>
+  </section>
+ </div>
+</div>
+<div class="row" id="local"></div></div></header>
 <main>
 <div id="notice" role="status" hidden></div>
 <section class="between intro"><div><div class="wrap"><h1 id="title"></h1><span class="tag" id="badge" hidden></span></div><p class="sub" id="caption"></p></div><div class="wrap" id="actions"></div></section>
 <div id="metrics" class="metrics card"></div>
 <div id="content"><section class="card"><div class="empty">Oturumlar yükleniyor…</div></section></div>
-<footer><span id="stamp">Yerel kayıt</span><span>SONARTECH &nbsp; / &nbsp; v0.13</span></footer>
+<footer><span id="stamp">Yerel kayıt</span><span>SONARTECH &nbsp; / &nbsp; v0.16</span></footer>
 </main>
 <dialog id="dialog"><form id="form"></form></dialog><div role="status" hidden id="toast"></div>
 <script>
@@ -249,20 +294,45 @@ const clock=t=>new Date(t).toLocaleTimeString('tr-TR',{hour12:false}), date=t=>n
 const sum=(ds,fn)=>ds.reduce((a,d)=>a+fn(d),0);
 const btn=(action,label,ico='',type='',arg='')=>'<button type="button" class="btn '+type+'" data-do="'+action+'" data-arg="'+esc(arg)+'">'+(ico?icon(ico):'')+esc(label)+'</button>';
 const itemImages=new Map(Object.entries({
+ "tomahawk": "assets/13041000.png",
+ "alchemy staff": "assets/18031000.png",
+ "priest breaker": "assets/14061000.png",
+ "potion of crisis": "assets/38913000.png",
+ "upgrade scroll": "assets/37922000.png",
+ "transformation scroll": "assets/38100100.png",
+ "decoration jewel": "assets/50824300.png",
+ "tail of shaula": "assets/37904000.png",
+ "potion of soul": "assets/38902000.png",
+ "rainworm": "assets/50822600.png",
+ "iron bow": "assets/16841000.png",
+ "crimson robe": "assets/26500100.png",
+ "viper staff": "assets/18011000.png",
+ "rapier": "assets/12081000.png",
+ "double blade": "assets/12611000.png",
+ "wrist cutter": "assets/13021000.png",
+ "priest hacker": "assets/14021000.png",
+ "large breaker": "assets/14531000.png",
+ "great axe": "assets/13511000.png",
+ "grim scythe": "assets/15551000.png",
+ "pike": "assets/15041000.png",
+ "mage staff": "assets/18011000.png",
+ "priest bone crasher": "assets/14021000.png",
+ "priest chitin armor pants": "assets/28500200.png",
+ "elemental staff": "assets/18051000.png",
  "blessed upgrade scroll": "assets/37902100.png",
- "magic hammer": "assets/93177300.webp",
+ "magic hammer": "assets/93177300.png",
  "green treasure chest": "assets/37915500.png",
  "blue treasure chest": "assets/37915600.png",
  "armor enchant scroll": "assets/80006200.png",
  "silvery gem": "assets/38919600.png",
- "refined gemstone": "assets/50824500.webp",
+ "refined gemstone": "assets/50824500.png",
  "spell stone powder": "assets/81036900.png",
  "abyss gem": "assets/37910600.png",
  "weapon enchant scroll": "assets/80006100.png",
  "red treasure chest": "assets/37915400.png"
 }));
 function item(name){
- const src=itemImages.get(name.trim().toLowerCase());
+ const src=itemImages.get(name.trim().replace(/\s*(?:\(\+\d{1,2}\)|\+\d{1,2})$/,'').toLowerCase());
  return '<div class="row item">'+(src?'<img width="37" height="37" src="'+src+'" alt="">':'<span class="noArt" title="Görsel eşleştirilmedi">—</span>')+'<span>'+esc(name)+'</span></div>';
 }
 function realm(r){
@@ -303,7 +373,7 @@ function splitRing(sorted){
  return '<div class="pie"><div class="ring"><svg aria-hidden="true" viewBox="0 0 160 160" stroke-width="12" fill="none"><circle cx="80" cy="80" r="76" stroke="#e0bb7440" stroke-width=".7"/>'+arcs+'<circle cx="80" cy="80" r="50" stroke="#e0bb7430" stroke-width=".7"/></svg><div><strong>'+short(total)+'</strong><small>item</small></div></div><div class="keylist">'+list.map(([name,n])=>'<button data-do="person" data-arg="'+esc(name)+'" aria-pressed="'+(name===player)+'" class="personKey"><i class="dot" style="background:'+colors[sorted.findIndex(d=>d[0]===name)%colors.length]+'"></i><span>'+esc(name)+'</span><b>'+num(n)+'</b><small>%'+pct(100*n/total)+'</small></button>').join('')+'</div></div>';
 }
 function linePlot(ds){
- const coin=graphUnit==='coin',points=ds.filter(d=>!d.review&&(!player||d.player===player)&&(!coin||d.price!=null)).slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
+ const coin=graphUnit==='coin',points=ds.filter(d=>confirmed(d)&&(!player||d.player===player)&&(!coin||d.price!=null)).slice().sort((a,b)=>new Date(a.at)-new Date(b.at));
  const top='<div class="between wrap">'+chartTitle(coin?'Birikimli drop değeri':'Birikimli item adedi')+modes('graph',graphUnit,'Coin','Item')+'</div>';
  if(!points.length)return top+'<p class="sub chartNone">'+(coin?'Henüz fiyatı bilinen bir drop yok.':'Henüz onaylı bir drop yok.')+'</p>';
  const start=Math.min(+new Date(current.start),+new Date(points[0].at)),end=Math.max(start+1000,current.end?+new Date(current.end):demo?start+current.seconds*1000:Date.now(),+new Date(points[points.length-1].at));
@@ -379,6 +449,7 @@ function head(){
  $('nav').innerHTML=[0,3,1,2].map(i=>'<button class="nav" data-do="nav" data-arg="'+i+'" aria-current="'+(page===i)+'">'+icon(['grid','history','coin','crystal'][i])+titles[i]+'</button>').join('');
  $('#local').innerHTML=icon('shield')+(demo?'Örnek veriler':'Bu bilgisayarda');
  const s=current;
+ refreshQuick(page===0&&s&&!s.end?s:null);
  $('#title').textContent=page===3?'Farmlar':page===2?'Fiyat listesi':page===1?(chosen?'Oturum raporu':'Geçmiş'):demo?'Örnek oturum':'Canlı takip';
  const badge=$('#badge');badge.hidden=page!==0;
  let status=demo?'demo':state.status;
@@ -403,7 +474,7 @@ function metrics(){
   const worth=from=>num(sum(all.filter(r=>new Date(r.start)>=from),r=>r.total));
   html=metric('coin','Bugün',worth(today),'Coin',true)+metric('chart','Son 7 gün',worth(week),'Coin')+metric('box','Toplam item',num(sum(all,r=>r.count)),all.length+' oturum')+metric('clock','Toplam süre',hours(sum(all,r=>r.seconds)),'Aktif süre');
  }else if(current&&page!==2){
-  const ds=current.drops.filter(x=>!x.review), count=sum(ds,d=>d.qty), total=sum(ds,d=>d.qty*(d.price||0)),missing=ds.filter(d=>d.price==null).length;
+  const ds=current.drops.filter(confirmed), count=sum(ds,d=>d.qty), total=sum(ds,d=>d.qty*(d.price||0)),missing=ds.filter(d=>d.price==null).length;
   html=metric('coin','Tahmini değer',num(total),missing?missing+' kayıt fiyatsız':'Coin',true)
    +metric('box','Toplam item',num(count),new Set(ds.map(d=>d.item.toLowerCase())).size+' çeşit')
    +metric('chart','Saatlik değer',current.seconds?num(total*3600/current.seconds):'—','Coin / saat')
@@ -436,7 +507,7 @@ function repairDelay(seconds){
 function dropValue(drops){
  let total=0,unpriced=0,count=0;
  for(const d of drops){
-  if(d.review)continue;
+  if(!confirmed(d))continue;
   count+=d.qty;
   if(d.price==null)unpriced+=d.qty;else total+=d.qty*d.price;
  }
@@ -501,7 +572,7 @@ function renderCosts(r){
 function flow(){
  const host=$('#content');
  if(!current){host.innerHTML='<section class="card">'+empty('Takip başlamadı','Sonar Item Takip’te alanı seçip takibi başlat. Tamamlanan oturumlar Geçmiş bölümünde saklanır.',btn('example','Örnek oturumu gör','grid'))+'</section>';return;}
- const ds=current.drops, pending=ds.filter(d=>d.review).length;
+ const ds=current.drops.filter(d=>!reviewOnly(d)), pending=current.drops.filter(d=>!confirmed(d)).length;
  const tabs=['Drop akışı','Toplamlar','İnceleme'].map((t,i)=>'<button data-do="tab" data-arg="'+i+'" class="'+(view===i?'chosen':'')+'" aria-pressed="'+(view===i)+'">'+t+(i===2&&pending?' <i>'+pending+'</i>':'')+'</button>').join('');
  const counts=new Map();
  for(const d of ds)counts.set(d.player,(counts.get(d.player)||0)+(d.review?0:d.qty));
@@ -516,16 +587,186 @@ function flow(){
  '<div class="between space wrap"><p class="sub">'+(missing.length?num(missing.length)+' farklı itemin birim fiyatı eksik.':'Tahmini değere yalnızca fiyatı bilinen onaylı kayıtlar dahildir.')+'</p>'+(demo?'':btn('nav','Fiyat listesi','arrow','quiet','2'))+'</div>';
  renderCosts(current);rows();
 }
+function reviewOnly(d){return d.alert==='unclear'||d.alert==='repeat';}
+function confirmed(d){return !d.review&&!reviewOnly(d);}
+function reviewLabel(d){return d.alert==='unclear'?'Belirsiz':d.alert==='repeat'?'Olası tekrar':'İncele';}
+// The reader may have resolved both labels. Parse the original text only for legacy entries.
+function partyAlert(d){
+ if(!d.review||!d.player||!d.item)return false;
+ if(d.alert!=null)return d.alert==='party'||d.alert==='fixed';
+ if(d.qty!==0||!d.text)return false;
+ const m=/^([\p{L}\p{Nd}_-]{1,40}) (?:got|qot|aot|çıot|g0t) (.{1,150})$/iu.exec(tidy(d.text));
+ return !!m&&m[1].replace(/I/g,'l')===d.player.replace(/I/g,'l')&&m[2].replace(/^\[(.*)\]$/,'$1').trim()===d.item;
+}
+function collectAlerts(groups,drops){
+ for(const d of drops){
+  if(!partyAlert(d))continue;
+  const key=JSON.stringify([d.item.toLowerCase(),d.player.toLowerCase()]);
+  const entry=groups.get(key)||{item:d.item,player:d.player,notifications:0};
+  entry.notifications++;groups.set(key,entry);
+ }
+ return groups;
+}
+// Quantities are deliberately ignored. One accepted row is one notification.
+function quickData(drops,roster=[],member=''){
+ const items=new Map(),members=new Map();
+ for(const value of roster||[]){
+  const name=tidy(value),key=name.toLowerCase();
+  if(name&&!members.has(key))members.set(key,{name,count:0});
+ }
+ const hasRoster=members.size>0;
+ if(hasRoster&&!members.has(member))member='';
+ let total=0,last=null;
+ for(const d of drops){
+  if(!confirmed(d)&&!partyAlert(d))continue;
+  const key=d.item.toLowerCase(),who=d.player.toLowerCase(),at=+new Date(d.at);
+  if(hasRoster&&!members.has(who))continue;
+  if(!members.has(who))members.set(who,{name:d.player,count:0});
+  members.get(who).count++;
+  if(member&&member!==who)continue;
+  const row=items.get(key)||{name:d.item,count:0,last:null,players:new Map()};
+  const person=row.players.get(who)||{name:members.get(who).name,times:[]};
+  person.times.push(at);row.players.set(who,person);row.count++;
+  if(row.last==null||at>row.last)row.last=at;
+  if(last==null||at>last)last=at;
+  items.set(key,row);total++;
+ }
+ if(member&&!members.has(member))return quickData(drops,roster);
+ return {items,total,characters:members.size,last,members,member};
+}
+function quickDetails(row){
+ if(!row)return '<small>Henüz drop bildirimi yok.</small>';
+ return '<b class="gold">'+esc(row.name)+'</b>'+[...row.players.values()].map(p=>
+  '<div class="between"><span>'+esc(p.name)+' · '+num(p.times.length)+' bildirim</span><small>'+p.times.slice().sort((a,b)=>b-a).map(clock).join(' · ')+'</small></div>').join('');
+}
+const quick=$('#quick'),quickButton=$('#quickButton'),quickTray=$('#quickTray'),quickList=$('#quickList');
+const quickRows=new Map(),quickTabs=new Map(),quickMembers=$('#quickMembers');
+let quickRun=null,quickInfo=null,quickKey=null,quickPinned=false,quickMember='';
+function renderQuickMembers(){
+ const members=quickInfo.members;
+ const options=new Map([['',{name:'Toplam',count:sum([...members.values()],m=>m.count)}],...members]);
+ for(const [key,b] of quickTabs)if(!options.has(key)){
+  if(document.activeElement===b)quickTabs.get('').focus({preventScroll:true});
+  b.remove();quickTabs.delete(key);
+ }
+ for(const [key,m] of options){
+  let b=quickTabs.get(key);
+  if(!b){
+   b=document.createElement('button');b.type='button';b.dataset.member=key;
+   b.setAttribute('aria-controls','quickList');quickTabs.set(key,b);quickMembers.appendChild(b);
+  }
+  const html='<span>'+esc(m.name)+'</span><b>'+num(m.count)+'</b>';
+  if(b.innerHTML!==html)b.innerHTML=html;
+  b.setAttribute('aria-label',m.name+' · '+num(m.count)+' bildirim');
+  b.setAttribute('aria-pressed',String(key===quickMember));
+ }
+}
+function chooseQuickMember(key){
+ if(!quickInfo||key===quickMember||!quickTabs.has(key))return;
+ quickMember=key;quickKey=null;
+ if(quickList.contains(document.activeElement))quickTabs.get(key).focus({preventScroll:true});
+ quickList.replaceChildren();quickRows.clear();quickList.scrollTop=0;
+ renderQuick();
+}
+function selectQuickItem(key){
+ const detail=$('#quickDetail');
+ if(quickKey!==key){
+  quickRows.get(quickKey)?.setAttribute('aria-pressed','false');
+  detail.scrollTop=0;quickKey=key;
+ }
+ quickRows.get(key)?.setAttribute('aria-pressed','true');
+ const html=quickDetails(quickInfo.items.get(key));
+ if(detail.innerHTML!==html)detail.innerHTML=html;
+}
+function renderQuick(){
+ quickInfo=quickData(quickRun.drops,quickRun.roster,quickMember);
+ quickMember=quickInfo.member;
+ renderQuickMembers();
+ const {items,total,characters,last}=quickInfo;
+ $('#quickTotals').innerHTML='<b>'+num(total)+' bildirim</b> · '+num(items.size)+' item çeşidi · '+(quickMember?esc(quickInfo.members.get(quickMember).name):num(characters)+' karakter')+
+  '<br><small>'+(last==null?'Aktif oturum':'Son drop '+clock(last))+' · Bildirim sayısı item adedinden ayrıdır.</small>';
+ // Keep existing row nodes and order during refresh, preserving focus and scroll.
+ for(const [key,button] of quickRows)if(!items.has(key)){
+  if(document.activeElement===button)quickButton.focus({preventScroll:true});
+  button.remove();quickRows.delete(key);
+ }
+ for(const [key,row] of [...items].sort((a,b)=>b[1].last-a[1].last)){
+  let button=quickRows.get(key);
+  if(!button){
+   button=document.createElement('button');button.type='button';button.dataset.item=key;
+   button.setAttribute('aria-controls','quickDetail');button.setAttribute('aria-pressed','false');
+   quickRows.set(key,button);quickList.appendChild(button);
+  }
+  const html=item(row.name)+'<b class="gold">'+num(row.count)+'</b><small>'+clock(row.last)+'</small>';
+  if(button.innerHTML!==html)button.innerHTML=html;
+  button.setAttribute('aria-label',row.name+' · '+num(row.count)+' bildirim · Son drop '+clock(row.last));
+ }
+ selectQuickItem(items.has(quickKey)?quickKey:quickRows.keys().next().value);
+}
+function closeQuick(){
+ quickTray.hidden=true;quickPinned=false;quickButton.setAttribute('aria-expanded','false');
+ quickMembers.replaceChildren();quickTabs.clear();quickMember='';quickMembers.scrollLeft=0;
+ quickList.replaceChildren();quickRows.clear();quickKey=quickInfo=null;
+}
+function refreshQuick(run){
+ if(run?.id!==quickRun?.id)closeQuick();
+ quickRun=run;quick.hidden=!run;
+ if(run&&!quickTray.hidden)renderQuick();
+}
+function openQuick(){
+ if(!quickRun||!quickTray.hidden)return;
+ quickTray.hidden=false;quickButton.setAttribute('aria-expanded','true');renderQuick();
+}
+quickButton.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')openQuick();});
+quickButton.addEventListener('focus',()=>{if(quickButton.matches(':focus-visible'))openQuick();});
+quickButton.addEventListener('click',()=>{
+ if(quickPinned){closeQuick();return;}
+ openQuick();quickPinned=true;
+});
+quick.addEventListener('pointerleave',e=>{
+ if(e.pointerType==='mouse'&&!quickPinned&&!quick.contains(document.activeElement))closeQuick();
+});
+quick.addEventListener('focusout',e=>{if(!quick.contains(e.relatedTarget))closeQuick();});
+quick.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!quickTray.hidden){e.preventDefault();quickButton.focus();closeQuick();}
+});
+document.addEventListener('pointerdown',e=>{if(!quickTray.hidden&&!quick.contains(e.target))closeQuick();});
+for(const event of ['pointerover','focusin','click'])quickMembers.addEventListener(event,e=>{
+ if(event==='pointerover'&&e.pointerType!=='mouse')return;
+ const b=e.target.closest('button[data-member]');
+ if(b)chooseQuickMember(b.dataset.member);
+});
+quickMembers.addEventListener('keydown',e=>{
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ const buttons=[...quickTabs.values()],i=buttons.indexOf(e.target);
+ if(i<0)return;
+ e.preventDefault();buttons[(i+(e.key==='ArrowLeft'?-1:1)+buttons.length)%buttons.length].focus();
+});
+for(const event of ['pointerover','focusin','click'])quickList.addEventListener(event,e=>{
+ const b=e.target.closest('button[data-item]');
+ if(b&&quickInfo&&b.dataset.item!==quickKey)selectQuickItem(b.dataset.item);
+});
+function alertSummary(groups,farm=false){
+ if(!groups.size)return '';
+ const list=[...groups.values()].sort((a,b)=>b.notifications-a.notifications||a.item.localeCompare(b.item,'tr')||a.player.localeCompare(b.player,'tr'));
+ const title='Adetsiz bildirimler · '+num(sum(list,g=>g.notifications))+' bildirim';
+ const hint=farm?'Satırlar için oturum raporunda İnceleme’yi aç.':'Satırları İnceleme’de kontrol edebilirsin.';
+ return '<section class="partyAlerts'+(farm?' card space':'')+'"><div class="controls between wrap"><div>'+chartTitle(title)+
+  '<p class="sub">Mesajlar birer kez sayılır. Onaylanana kadar item adedi ve coin toplamına katılmaz. '+hint+'</p></div>'+
+  (farm?'':btn('tab','İnceleme','arrow','quiet','2'))+'</div>'+
+  table(['Item','Karakter','#Bildirim sayısı'],list.map(g=>'<tr><td>'+item(g.item)+'</td><td>'+esc(g.player)+'</td><td class="num gold">'+num(g.notifications)+'</td></tr>'))+'</section>';
+}
 function rows(){
  const tableHost=$('#rows');
  if(page===2){priceRows();return;}
  if(!current||!tableHost)return;
- const src=current.drops.filter(x=>(!player||x.player===player)&&(!term||lower(x.item+' '+x.player).includes(lower(term)))&&(view!==2||x.review));
+ const src=current.drops.filter(x=>(view===2?!confirmed(x):!reviewOnly(x))&&(!player||x.player===player)&&(!term||lower(x.item+' '+x.player).includes(lower(term))));
+ const alerts=view===2?'':alertSummary(collectAlerts(new Map(),src));
  let count=0,html='';
  if(view===1){
   const groups=new Map();
   for(const d of src){
-   if(d.review)continue;
+   if(!confirmed(d))continue;
    const key=d.item.toLowerCase(),g=groups.get(key)||{item:d.item,qty:0,value:0,missing:false};
    g.qty+=d.qty;g.value+=d.qty*(d.price||0);if(d.price==null)g.missing=true;groups.set(key,g);
   }
@@ -533,13 +774,28 @@ function rows(){
   html=table(['Onaylı item','#Adet','#Değer (coin)'],list.slice(0,limit).map(d=>'<tr><td>'+item(d.item)+'</td><td class="num">'+num(d.qty)+'</td><td class="num gold">'+(d.missing?'Fiyat eksik':num(d.value))+'</td></tr>'));
  }else{
   count=src.length;
-  html=table(['Saat','Karakter','Item','#Adet','#Değer (coin)',...(demo?[]:[''])],src.reverse().slice(0,limit).map(d=>'<tr><td class="muted">'+clock(d.at)+'</td><td>'+esc(d.player)+'</td><td>'+item(d.item)+'</td><td class="num">'+(d.qty?num(d.qty):'?')+'</td><td class="num gold"'+(!d.review&&d.price!=null?' data-coin':'')+'>'+(d.review?'İncele':d.price==null?'—':num(d.price*d.qty))+'</td>'+(demo?'':'<td class="num"><button class="edit" aria-label="Kaydı düzenle" data-do="edit" data-arg="'+esc(d.id)+'">'+icon('edit')+'</button></td>')+'</tr>'));
+  html=table(['Saat','Karakter','Item','#Adet',view===2?'#Durum':'#Değer (coin)',...(demo?[]:[''])],src.reverse().slice(0,limit).map(d=>'<tr><td class="muted">'+clock(d.at)+'</td><td>'+esc(d.player)+'</td><td>'+item(d.item)+'</td><td class="num">'+(d.qty?num(d.qty):'?')+'</td><td class="num gold"'+(confirmed(d)&&d.price!=null?' data-coin':'')+'>'+(!confirmed(d)?reviewLabel(d):d.price==null?'—':num(d.price*d.qty))+'</td>'+(demo?'':'<td class="num"><button class="edit" aria-label="Kaydı düzenle" data-do="edit" data-arg="'+esc(d.id)+'">'+icon('edit')+'</button></td>')+'</tr>'));
  }
- tableHost.innerHTML=count?html+pager(count):empty(term||player?'Eşleşen kayıt yok':view===2?'İnceleme bekleyen kayıt yok':'Henüz kayıt yok',term||player?'Karakter veya arama filtresini değiştirebilirsin.':view===2?'Belirsiz mesajlar burada görünecek.':'Okunan yeni drop mesajları burada görünecek.');
+ tableHost.innerHTML=alerts+(count?html+pager(count):alerts?'':empty(term||player?'Eşleşen kayıt yok':view===2?'İnceleme bekleyen kayıt yok':'Henüz kayıt yok',term||player?'Karakter veya arama filtresini değiştirebilirsin.':view===2?'Belirsiz mesajlar burada görünecek.':'Okunan yeni drop mesajları burada görünecek.'));
 }
 
 let farmKey='',farmTerm='',farmRange=0,farmOrder='latest',farmLimit=12,fromFarm=false,paintEpoch=0,cacheRev=null;
 const totalsCache=new Map();
+const alertCache=new Map();
+async function farmAlerts(group,ticket){
+ const cacheKey=group.runs.map(r=>r.id).join(',');
+ if(alertCache.has(cacheKey))return alertCache.get(cacheKey);
+ const groups=new Map(),rev=state.revision;
+ for(const r of group.runs){
+  if(!r.review)continue;
+  if(ticket!==paintEpoch)return '';
+  const run=standalone?r:await api('run?id='+encodeURIComponent(r.id));
+  collectAlerts(groups,run.drops);
+ }
+ const html=alertSummary(groups,true);
+ if(rev===state.revision)alertCache.set(cacheKey,html);
+ return html;
+}
 const tidy=x=>String(x||'').trim().replace(/\s+/g,' ');
 const farmId=r=>JSON.stringify([lower(tidy(r.monster)),lower(tidy(r.location))]);
 const farmName=r=>[tidy(r.monster),tidy(r.location)].filter(Boolean).join('  ·  ')||'İsimsiz farm';
@@ -571,7 +827,7 @@ async function groupItems(group){
  const map=new Map(),rev=state.revision;
  for(let i=0;i<ids.length;i+=75){
   const batch=ids.slice(i,i+75);
-  const list=standalone?group.runs.flatMap(r=>r.drops.filter(d=>!d.review).map(d=>({item:d.item,qty:d.qty,value:d.qty*(d.price||0),unpriced:d.price==null?d.qty:0}))):(await api('totals',{runs:batch})).items;
+  const list=standalone?group.runs.flatMap(r=>r.drops.filter(confirmed).map(d=>({item:d.item,qty:d.qty,value:d.qty*(d.price||0),unpriced:d.price==null?d.qty:0}))):(await api('totals',{runs:batch})).items;
   for(const x of list){
    const key=lower(x.item), v=map.get(key)||{item:x.item,qty:0,value:0,unpriced:0};
    v.qty+=x.qty;v.value+=x.value;v.unpriced+=x.unpriced;map.set(key,v);
@@ -609,16 +865,22 @@ function groupHero(g){
 function farmCards(){
  const groups=farmData(),detail=groups.find(g=>g.id===farmKey),picks=detail?[detail]:groups.slice(0,farmLimit);
  const ticket=++paintEpoch;
- if(cacheRev!==state.revision){totalsCache.clear();cacheRev=state.revision;}
+ if(cacheRev!==state.revision){totalsCache.clear();alertCache.clear();cacheRev=state.revision;}
  const container=$('#farmCards');
  if(!picks.length){
   container.innerHTML='<div class="card">'+empty('Farm bulunamadı',state.runs.length?'Tarih aralığını veya arama metnini değiştir.':'Küçük takip penceresinde bir farm başlat. Canavar ve bölge bilgileri burada gruplanacak.')+'</div>';return;
  }
  if(detail){
   container.innerHTML=groupHero(detail)+farmCosts(detail)+
+   (detail.review?'<div id="farmAlerts"></div>':'')+
    (detail.runs.length>1?compare(detail.runs,true):'')+
    '<div class="card space"><div class="controls between"><h2>Drop toplamları</h2><span class="gold">'+worthText(detail)+(known(detail)?' &nbsp; / &nbsp; '+rateText(detail):'')+'</span></div><div id="farm0" class="farmData"><p class="sub">Yükleniyor…</p></div></div>'+
    '<div class="card space"><div class="controls"><h2>Oturumlar</h2></div>'+runTable(detail.runs,true)+'</div>';
+  if(detail.review){
+   const el=$('#farmAlerts');
+   farmAlerts(detail,ticket).then(html=>{if(ticket===paintEpoch&&el.isConnected)el.innerHTML=html;})
+    .catch(()=>{if(el.isConnected)el.innerHTML=btn('retry','Bildirimleri yeniden yükle','history');});
+  }
  }else{
   container.innerHTML='<div class="farmGrid">'+picks.map(displayGroup).join('')+'</div>'+
    (picks.length>1?compare(picks):'')+
@@ -675,7 +937,7 @@ function historyView(){
 let priceData=[];
 function pricesView(){
  const map=new Map(state.prices.map(d=>[d.item.toLowerCase(),d]));
- for(const d of current?.drops||[])if(!map.has(d.item.toLowerCase()))map.set(d.item.toLowerCase(),{item:d.item,price:null});
+ for(const d of current?.drops||[])if(!reviewOnly(d)&&!map.has(d.item.toLowerCase()))map.set(d.item.toLowerCase(),{item:d.item,price:null});
  priceData=[...map.values()].sort((a,b)=>a.item.localeCompare(b.item,'tr'));
  $('#content').innerHTML='<section class="card"><div class="between controls"><h2>Birim fiyatlar</h2>'+search('Item ara')+'</div><div id="rows"></div></section>';
  priceRows();
@@ -728,7 +990,7 @@ async function sync(force=false){
     current.seconds=summary.seconds;current.costs=summary.costs;
    }
   }else current=null;
-  if(current&&player&&!current.drops.some(x=>x.player===player))player='';
+  if(current&&player&&!current.drops.some(x=>!reviewOnly(x)&&x.player===player))player='';
   if(current?.id!==oldId){player='';term='';limit=40;view=0;costsOpen=false;}
   const next=[page,chosen,current?.id,state.status,state.revision,demo].join('.');
   $('#notice').hidden=true;

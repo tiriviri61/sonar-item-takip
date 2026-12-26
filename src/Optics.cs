@@ -247,19 +247,27 @@ namespace Sonar
             }
         }
 
-        // A single stream owns one previous frame. Store the lightness plane in
-        // RAM only, and skip both scaling and OCR if it is exactly unchanged.
+        // One in-memory frame per stream. Only isolated party ink may tolerate
+        // small changes in brightness. Compare against the last OCR pass so
+        // that consecutive changes cannot accumulate unnoticed.
         internal sealed class StreamReader
         {
             internal byte[] Gray;
             internal string[] Lines;
-            internal int Reads;
+            internal int Reads, PartyPitch;
             internal readonly bool Fine;
-            internal StreamReader(bool fine = false) { Fine = fine; }
+            internal readonly bool Party;
+            internal int[] RowY=new int[0], CompactY=new int[0], Centers=new int[0];
+            internal void LocateRows()
+            {
+                RowY=Centers.Select(y=>y>=0 && y<CompactY.Length ? CompactY[y] : -1).ToArray();
+            }
+            internal StreamReader(bool fine = false, bool party = false) { Fine = fine; Party = party; }
             internal bool Same(byte[] gray)
             {
                 if (Lines == null || Gray == null || Gray.Length != gray.Length) return false;
-                for (int i=0;i<gray.Length;i++) if (gray[i]!=Gray[i]) return false;
+                for (int i=0;i<gray.Length;i++)
+                    if (gray[i]!=Gray[i] && (!Party || Math.Abs(gray[i]-Gray[i])>14)) return false;
                 return true;
             }
         }
@@ -351,7 +359,7 @@ namespace Sonar
                     return new[]{left[0]+" / "+right[0]};
                 }
             }
-            var lines = await ReadPixels(engine,pixels,w,h,meter && w<=264).ConfigureAwait(false);
+            var lines = await ReadPixels(engine,pixels,w,h,meter && w<=264,stream).ConfigureAwait(false);
             if (stream != null) { stream.Lines = lines; stream.Reads++; }
             return lines;
         }
@@ -394,7 +402,7 @@ namespace Sonar
             return left!=0;
         }
 
-        static async Task<string[]> ReadPixels(OcrEngine engine, byte[] pixels, int w, int h, bool framed)
+        static async Task<string[]> ReadPixels(OcrEngine engine, byte[] pixels, int w, int h, bool framed, StreamReader stream=null)
         {
             if (framed) pixels = FrameDigits(pixels,ref w,h);
             try
@@ -422,7 +430,7 @@ namespace Sonar
                             if (text.Length <= 4 || !text.StartsWith("88") || !text.EndsWith("88")) return new string[0];
                             return new[]{text.Substring(2,text.Length-4).Trim()};
                         }
-                        return GroupRows(result);
+                        return GroupRows(result,stream);
                     }
                 }
             }
@@ -468,8 +476,130 @@ namespace Sonar
         }
 
         // Increase the contrast of small, coloured text over a dark or translucent game panel.
+        // The party channel and the local pickup line share lavender ink. Keep
+        // the latter as a scrolling anchor, but only the named line is a drop.
+        struct PartyBand
+        {
+            internal int Top, Bottom, Left, Right, Peak;
+        }
+
+        static byte[] PartyPixels(Bitmap input, int max, out int width, out int height, StreamReader stream)
+        {
+            int w=input.Width,h=input.Height;
+            width=height=0;
+            var ink=new byte[w*h];
+            var used=new int[h];
+            var row=new byte[w*4];
+            var data=input.LockBits(new Area(0,0,w,h),Image.ImageLockMode.ReadOnly,Image.PixelFormat.Format32bppRgb);
+            try
+            {
+                for(int y=0;y<h;y++)
+                {
+                    Marshal.Copy(IntPtr.Add(data.Scan0,y*data.Stride),row,0,row.Length);
+                    for(int x=0;x<w;x++)
+                    {
+                        int b=row[4*x],g=row[4*x+1],r=row[4*x+2];
+                        // Lavender has nearly equal red and green components.
+                        // Its blue excess scales with alpha on a dark outline.
+                        // Cold textures and pale UI highlights often fail one of these tests.
+                        int v=Math.Min(r,g), blue=b-v;
+                        // Live lavender (#9B9BFF) has 100 levels of blue excess.
+                        // Keep antialiased strokes of this hue and the muted
+                        // palette, while rejecting the more saturated SP rows.
+                        if(v<27 || v>208 || Math.Abs(r-g)>9 || b-Math.Max(r,g)<13 ||
+                           blue*4<v || blue*4>v*3+28) continue;
+                        ink[y*w+x]=(byte)v;
+                        if(v>=85 && b>=109)used[y]++;
+                    }
+                }
+            }
+            finally { input.UnlockBits(data); }
+            var bands=new List<PartyBand>();
+            for(int y=0;y<h;)
+            {
+                if(used[y]<3){y++;continue;}
+                int first=y,last=y,total=0;
+                while(y<h && y-last<=2)
+                {
+                    if(used[y]>=3){last=y;total+=used[y];}
+                    y++;
+                }
+                // Discard rows cut by the selection edge. Never complete their text.
+                if(total<40 || last-first<5 || last-first>=46 || first==0 || last==h-1)continue;
+                int left=w,right=-1,peak=0,edges=0;
+                for(int yy=first;yy<=last;yy++) for(int x=0;x<w;x++)
+                {
+                    int v=ink[yy*w+x];
+                    if(v<64)continue;
+                    if(x==0||x==w-1)edges++;
+                    left=Math.Min(x,left);right=Math.Max(x,right);peak=Math.Max(peak,v);
+                }
+                if(edges>=2 || right-left<15)continue;
+                bands.Add(new PartyBand {
+                    Top=Math.Max(0,first-2), Bottom=Math.Min(h,last+3),
+                    Left=Math.Max(0,left-2), Right=Math.Min(w,right+3), Peak=peak
+                });
+            }
+            int rows=bands.Sum(a=>a.Bottom-a.Top+9);
+            if(rows==0)
+            {
+                stream.Gray=null;
+                stream.RowY=stream.Centers=stream.CompactY=new int[0];
+                stream.Lines=new string[0];
+                return null;
+            }
+            // Align each row to its first stroke and normalize the contrast
+            // independently. Scrolling can then reuse text while updating RowY.
+            int pitch=Math.Min(w,((bands.Max(a=>a.Right-a.Left)+15)/16)*16);
+            int scale=Math.Min(stream.Fine?3:2,(max-24)/Math.Max(pitch,rows));
+            if(scale<1) throw new InvalidOperationException("Daha küçük bir alan seç.");
+            width=pitch*scale+24; height=rows*scale+24;
+            stream.CompactY=Enumerable.Repeat(-1,height).ToArray();
+            var compact=new byte[rows*pitch]; int target=0;
+            foreach(var band in bands)
+            {
+                int count=band.Bottom-band.Top;
+                for(int y=0;y<count*scale;y++)stream.CompactY[12+target*scale+y]=(band.Top+band.Bottom)/2;
+
+                for(int y=0;y<count;y++)
+                {
+                    int dst=(target+y)*pitch,src=(band.Top+y)*w;
+                    for(int x=band.Left;x<band.Right;x++)
+                        compact[dst++]=(byte)Math.Min(255,Math.Max(0,(ink[src+x]-15)*255/(band.Peak-15)));
+                }
+                target+=count+9;
+            }
+            if(stream.PartyPitch==pitch && stream.Same(compact))
+            {
+                stream.LocateRows();
+                return null;
+            }
+            stream.PartyPitch=pitch;
+            stream.Gray=compact;stream.Lines=null;
+            var output=new byte[width*height];
+            for(int i=0;i<output.Length;i++)output[i]=255;
+            for(int y=0;y<rows;y++)
+            {
+                int start=(12+y*scale)*width+12,pos=start;
+                for(int x=0;x<pitch;x++)
+                    for(int k=0;k<scale;k++)output[pos++]=(byte)(255-compact[y*pitch+x]);
+                for(int k=1;k<scale;k++)System.Buffer.BlockCopy(output,start,output,start+k*width,pitch*scale);
+            }
+            // A one-pixel edge on the game font would otherwise be a large
+            // staircase after enlargement. Smooth only this isolated ink.
+            var filtered=(byte[])output.Clone();
+            for(int i=width+1;i<filtered.Length-width-1;i++)
+            {
+                int v=output[i-width-1]+output[i-width+1]+output[i+width-1]+output[i+width+1]+
+                    2*(output[i-1]+output[i+1]+output[i-width]+output[i+width])+4*output[i];
+                filtered[i]=(byte)(v/16);
+            }
+            return filtered;
+        }
+
         static byte[] Prepare(Bitmap input, int max, out int width, out int height, StreamReader stream)
         {
+            if(stream!=null && stream.Party) return PartyPixels(input,max,out width,out height,stream);
             int w = input.Width, h = input.Height;
             int scale = 1;
             if (w * 2 + 24 <= max && h * 2 + 24 <= max && w * h < 800000) scale = 2;
@@ -529,7 +659,7 @@ namespace Sonar
         }
 
         // OCR sometimes returns the item and its count in separate columns.
-        static string[] GroupRows(OcrResult result)
+        static string[] GroupRows(OcrResult result,StreamReader stream=null)
         {
             var groups = new List<List<OcrWord>>();
             foreach (var word in result.Lines.SelectMany(l => l.Words).OrderBy(x => x.BoundingRect.Y + x.BoundingRect.Height * .5))
@@ -544,6 +674,11 @@ namespace Sonar
                     if (dy < Math.Max(box.Height, prev.Height) * .57) { group.Add(word); continue; }
                 }
                 groups.Add(new List<OcrWord> { word });
+            }
+            if(stream!=null && stream.Party)
+            {
+                stream.Centers=groups.Select(row=>(int)row.Average(w=>w.BoundingRect.Y+w.BoundingRect.Height*.5)).ToArray();
+                stream.LocateRows();
             }
             return groups.Select(row => string.Join(" ", row.OrderBy(w => w.BoundingRect.X).Select(w => w.Text))).ToArray();
         }

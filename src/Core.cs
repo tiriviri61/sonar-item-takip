@@ -18,6 +18,9 @@ namespace Sonar
         public int Qty { get; set; }
         public long? Price { get; set; }
         public bool Review { get; set; }
+        // Local detection state. The original OCR text remains untouched.
+        internal string Alert;
+        internal bool Excluded { get { return Alert == "unclear" || Alert == "repeat"; } }
     }
 
     public sealed class Run
@@ -45,7 +48,7 @@ namespace Sonar
         const string Prefix = @"^(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s+)?";
         const string Who = @"(?:\[\s*" + PlayerPattern + @"\s*\]|" + PlayerPattern + @")\s+";
         static readonly Regex English = Rx(Prefix + Who +
-            @"(?:has\s+)?(?:obtained|acquired|received|picked\s+up|looted)\s+(?<body>.+?)\s*[.!]?$");
+            @"(?:has\s+)?(?:obtained|acquired|received|picked\s+up|looted|got)\s+(?<body>.+?)\s*[.!]?$");
         static readonly Regex Turkish = Rx(Prefix + Who +
             @"(?<body>.+?)\s+(?:ald[ıi]|elde\s+etti|kazand[ıi])\s*[.!]?$");
         static readonly Regex Trading = Rx(@"(?:^|\s)(?:buy|sell|wtb|wts|purchased|merchant|sat[ıi]n|sat[ıi]ş)(?:\s|$|:)");
@@ -65,6 +68,9 @@ namespace Sonar
         static readonly Regex Spaces = Rx(@"\s+");
         static readonly Regex Placeholder = Rx(@"\{(?:player|item|qty)\}");
         readonly Regex custom;
+        // These OCR variants of "got" are candidates only in the party
+        // profile. Keep the original text and never infer a stack count.
+        readonly Regex partyCandidate;
         readonly HashSet<string> tracked;
         string[] previous;
 
@@ -113,6 +119,8 @@ namespace Sonar
                 !literal.Any(Char.IsLetter))
                 throw new FormatException("Şablonda {player}, {item} ve drop mesajına özgü bir sözcük olmalı. Adet için {qty} kullanın.");
             custom = Rx(pattern.ToString());
+            if (String.Equals(template,"{player} got {item}",StringComparison.OrdinalIgnoreCase))
+                partyCandidate=Rx("^"+PlayerPattern+@" (?:qot|aot|çıot|g0t) (?<item>.{1,150})$");
         }
 
         public bool LostOverlap { get; private set; }
@@ -123,12 +131,13 @@ namespace Sonar
             return new Reader(template, trackedPlayers).Read(line);
         }
 
-        Drop Read(string input)
+        internal Drop Read(string input)
         {
             if (String.IsNullOrWhiteSpace(input) || input.Length > 320) return null;
             string line = Clean(input);
             if (Trading.IsMatch(line)) return null;
             Match match = (custom ?? English).Match(line);
+            if (!match.Success && partyCandidate!=null) match=partyCandidate.Match(line);
             if (custom == null && !match.Success) match = Turkish.Match(line);
             if (!match.Success) return null;
             string player = match.Groups["player"].Value;
@@ -154,7 +163,7 @@ namespace Sonar
                 item = item.Substring(1, item.Length - 2).Trim();
             if (item.Length == 0 || item.Length > 150 || !item.Any(Char.IsLetterOrDigit) ||
                 item.Contains(":") || item.Contains("@") || item.Contains("://")) return null;
-            if (custom == null && Combat.IsMatch(item)) return null;
+            if ((custom == null || partyCandidate != null) && Combat.IsMatch(item)) return null;
             int qty;
             if (!Int32.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out qty) ||
                 qty <= 0 || CountSuffix.IsMatch(item) || CountPrefix.IsMatch(item))
@@ -216,6 +225,7 @@ namespace Sonar
     // user input cannot inject another record. Only the open session is repriced.
     public sealed partial class Book
     {
+        internal string[] PartyRoster = new string[0];
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly Encoding Utf8 = new UTF8Encoding(false, true);
         readonly string path;
@@ -226,12 +236,27 @@ namespace Sonar
         public long Revision { get; private set; }
         public List<Run> Runs { get; private set; }
         public Dictionary<string, long> Prices { get; private set; }
-        public Book(string directory)
+        public Book(string directory) : this(directory,false) {}
+        internal Book(string directory, bool snapshot)
         {
-            Directory.CreateDirectory(directory);
             path = Path.Combine(directory, "sonar-v1.log");
             Runs = new List<Run>();
             Prices = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            if (snapshot)
+            {
+                // The running tracker can append while the read-only report is open.
+                // A partial record belongs to the next refresh, never truncate it.
+                using (var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                using (var ms=new MemoryStream())
+                {
+                    f.CopyTo(ms);
+                    var bytes=ms.ToArray();
+                    int n=Array.LastIndexOf(bytes,(byte)10);
+                    if(n>=0)foreach(string line in Utf8.GetString(bytes,0,n).Split('\n'))Replay(line.TrimEnd('\r').Split('|'));
+                }
+                return;
+            }
+            Directory.CreateDirectory(directory);
             if (!File.Exists(path)) return;
             // A crash can cut off the final line. Never join it to the next event.
             using (var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
@@ -315,7 +340,17 @@ namespace Sonar
                     break;
                 case "C": case "H": case "O": RestoreCosts(index[f[1]], f); break;
                 case "L": RestoreLabel(index[f[1]], f, 2); break;
-                case "T": index[f[1]].Seconds = Int32.Parse(f[2], Inv); break;
+                case "T":
+                    var tick = index[f[1]];
+                    int seconds = Int32.Parse(f[2], Inv);
+                    if (f.Length == 5 && f[3] == "resume-v1")
+                    {
+                        if (seconds != tick.Seconds || !CanResume(tick, Int64.Parse(f[4], Inv)))
+                            throw new InvalidDataException("Oturum devam kaydı kapanışla eşleşmedi.");
+                        tick.End = null;
+                    }
+                    tick.Seconds = seconds;
+                    break;
                 case "F":
                     index[f[1]].End = Time(f[2]);
                     index[f[1]].Seconds = Int32.Parse(f[3], Inv);
@@ -326,7 +361,7 @@ namespace Sonar
                     Put(index[f[1]], new Drop {
                         Id = f[2], At = Time(f[3]), Player = Decode(f[4]), Item = Decode(f[5]),
                         Qty = Int32.Parse(f[6], Inv), Price = ReadCoin(f[7]), Review = f[8] == "1",
-                        Text = Decode(f[9])
+                        Text = Decode(f[9]), Alert = f.Length>10 ? f[10] : null
                     });
                     break;
                 default: throw new InvalidDataException("Oturum dosyası okunamadı.");
@@ -410,6 +445,24 @@ namespace Sonar
             Check(run);
             if (!run.End.HasValue) Close(run, activeSeconds, DateTime.Now);
         }
+        bool CanResume(Run run, long closedAt)
+        {
+            return run != null && run == Runs.LastOrDefault() && run.End.HasValue &&
+                run.End.Value.Ticks == closedAt && !Runs.Any(r => !r.End.HasValue);
+        }
+        // Only the exact final closure can be continued. Old readers understand
+        // the checkpoint and see the original closure until the next Finish.
+        internal Run ResumeLast(string id, long closedAt)
+        {
+            Run last = Runs.LastOrDefault();
+            if (!CanResume(last, closedAt) || last.Id != id)
+                throw new InvalidOperationException("Son kapanan oturum değişti. Otomatik devam iptal edildi.");
+            Write("T", last.Id, last.Seconds, "resume-v1", closedAt);
+            last.End = null;
+            checkpoint = last.Seconds;
+            Revision++;
+            return last;
+        }
         public void Save(Run run, Drop d)
         {
             Check(run);
@@ -427,7 +480,7 @@ namespace Sonar
             if (!d.Price.HasValue && (fresh || !run.End.HasValue) && Prices.TryGetValue(d.Item, out price))
                 d.Price = price;
             Write("D", run.Id, d.Id, d.At.Ticks, Encode(d.Player), Encode(d.Item), d.Qty,
-                  Coin(d.Price), d.Review ? "1" : "0", Encode(d.Text));
+                  Coin(d.Price), d.Review ? "1" : "0", Encode(d.Text), d.Alert ?? "");
             Put(run, d);
         }
         public void Remove(Run run, Drop d)
@@ -469,7 +522,8 @@ namespace Sonar
                         ((decimal)d.Qty * d.Price.Value).ToString(Inv);
                     writer.WriteLine(String.Join(";", d.At.ToString("yyyy-MM-dd HH:mm:ss", Inv),
                         Cell(d.Player), Cell(d.Item), d.Qty == 0 ? "" : d.Qty.ToString(Inv),
-                        Coin(d.Price), total, d.Review ? "İnceleme" : "Onaylı", labels));
+                        Coin(d.Price), total, d.Excluded ? (d.Alert=="repeat"?"Olası tekrar":"Belirsiz") :
+                          d.Review ? "İnceleme" : "Onaylı", labels));
                 }
             }
         }

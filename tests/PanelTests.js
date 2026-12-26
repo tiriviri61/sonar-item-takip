@@ -7,12 +7,22 @@ const assert = require('node:assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '../src/Panel.html'), 'utf8');
 const script = html.split('<script>')[1].split('</script>')[0];
 const fields = new Map();
+function element(){
+ const handlers=new Map();
+ return {
+  isConnected:true,dataset:{},children:[],
+  addEventListener(k,fn){handlers.set(k,fn)},dispatch(k,e={}){handlers.get(k)?.(e)},
+  querySelectorAll(){return []},classList:{toggle(){}},insertAdjacentHTML(){},setAttribute(k,v){this[k]=v},
+  showModal(){this.open=true},appendChild(x){this.children.push(x)},replaceChildren(){this.children=[]},
+  remove(){this.isConnected=false},contains(x){return this===x||this.children.includes(x)},matches(){return true}
+ };
+}
 function field(id) {
-  if (!fields.has(id)) fields.set(id, { isConnected: true, addEventListener() {}, querySelectorAll(){return []}, classList:{toggle(){}}, insertAdjacentHTML(){}, setAttribute(k,v){this[k]=v}, showModal(){this.open=true} });
+  if (!fields.has(id)) fields.set(id,element());
   return fields.get(id);
 }
 const context = vm.createContext({
-  document: {body:{dataset:{}},querySelector:field, addEventListener() {}},
+  document: {body:{dataset:{}},querySelector:field,createElement:element,addEventListener() {}},
   location: {protocol:'file:',hash:''}, assert, field
 });
 const test = `
@@ -20,7 +30,18 @@ const test = `
   assert.equal(field('#notice').hidden, true);
   assert.equal(state.runs.length, 4);
   assert.equal(current.monster, 'Apostle');
-  assert.equal(itemImages.size, 11);
+  assert.equal(field('#quick').hidden,false);
+  field('#quickButton').dispatch('focus');
+  assert.equal(field('#quickTray').hidden,false);
+  assert.equal(quickInfo.total,current.drops.length);
+  assert.ok(field('#quickTotals').innerHTML.includes('Son drop'));
+  field('#quickButton').dispatch('click');
+  field('#quickButton').dispatch('click');
+  assert.equal(field('#quickTray').hidden,true);
+  assert.ok(itemImages.size>=36);
+  assert.match(item('Priest Breaker (+1)'),/14061000\.png/);
+  assert.match(item('Iron Bow +8'),/16841000\.png/);
+  assert.ok(!item('Unknown item').includes('<img'));
   assert.ok(current.drops.every(d=>itemImages.has(d.item.toLowerCase())));
   assert.ok(!item('unknown').includes('<img'));
   assert.match(field('#content').innerHTML,/Birikimli drop değeri/);
@@ -63,6 +84,7 @@ const test = `
   assert.match(field('#form').innerHTML,/yeni oturumlar/);
   field('#dialog').open=false;demo=true;
   sets(3);
+  assert.equal(field('#quick').hidden,true);
   assert.equal(field('#title').textContent, 'Farmlar');
   assert.match(field('#farmCards').innerHTML,/Harpy/);
   assert.equal(farmData().length, 3);
@@ -108,7 +130,114 @@ const test = `
   assert.ok(field('#rows').innerHTML.includes('Spell Stone'));
   sets(0);
   assert.equal(field('#notice').hidden,true);
+  const party=(who,verb,name)=>({player:who,item:name,text:who+' '+verb+' '+name,price:1200,review:true,qty:0,at:Date.now()});
+  const notices=['got','qot','aot','çıot','g0t'].map(v=>party('Nova',v,'Potion of Soul'));
+  notices.push(party('Echo','got','Potion of Soul'),party('Nova','got','Magic Hammer'));
+  const unrelated=[party('Nova','obtained','Gem'),party('Echo','aquired','Gem'),
+   {...notices[0],text:'Nova got Gem'},{...notices[1],text:'[12:00] Nova got Potion of Soul'},
+   {...notices[0],qty:3},{...notices[1],review:false}];
+  const alerts=collectAlerts(new Map(),notices.concat(unrelated));
+  const rosterHit={...party('SoIar','qot','Rainworm'),player:'Solar'};
+  const rosterAlerts=collectAlerts(new Map(),[rosterHit,{...rosterHit,player:'Lunar'}]);
+  assert.deepEqual([...rosterAlerts.values()].map(x=>x.player),['Solar']);
+  assert.equal(alerts.size,3);
+  assert.equal([...alerts.values()][0].notifications,5);
+  assert.ok(alertSummary(alerts).includes('7 bildirim'));
+  assert.ok(!alertSummary(alerts).includes('1.200'));
+  const approved={...notices[0],qty:2,review:false};
+  assert.deepEqual(dropValue([...notices,approved]),{total:2400,count:2,unpriced:0});
+  current.drops=[...notices,approved];
+  rows();assert.ok(field('#rows').innerHTML.includes('7 bildirim'));
+  player='Nova';term='Soul';view=1;rows();
+  assert.ok(field('#rows').innerHTML.includes('5 bildirim'));
+  assert.ok(field('#rows').innerHTML.includes('2.400'));
+  view=2;rows();
+  assert.ok(!field('#rows').innerHTML.includes('Adetsiz bildirimler'));
+  assert.ok(field('#rows').innerHTML.includes('5 satır'));
+  player=term='';view=1;current.drops=notices;rows();
+  assert.ok(!field('#rows').innerHTML.includes('Henüz kayıt yok'));
+  const farmNotices={runs:[{id:'a',review:5,drops:notices.slice(0,5)},{id:'b',review:2,drops:notices.slice(5).concat(approved)}]};
+  const summary=await farmAlerts(farmNotices,paintEpoch);
+  assert.ok(summary.includes('7 bildirim'));
+  assert.ok(summary.includes('Echo'));
+  assert.ok(!summary.includes('2.400'));
+  assert.equal(await farmAlerts({runs:[{id:'c',review:0,drops:[approved]}]},paintEpoch),'');
+  const newer=[
+   {...notices[0],alert:'fixed',text:'N0va qot P0tion',at:21000},
+   {...notices[1],alert:'party',text:null,at:30000},
+   {...notices[5],alert:null,at:2000},
+   {...notices[5],player:'Unknown',item:'Noise',alert:'unclear',at:40000},
+   {...notices[5],player:'Unknown',item:'Noise',alert:'repeat',at:50000},
+   {...approved,item:'Abyss Gem',at:3000}
+  ];
+  const counted=collectAlerts(new Map(),newer);
+  assert.equal(counted.size,2);
+  assert.equal([...counted.values()][0].notifications,2);
+  assert.deepEqual(dropValue(newer),{count:2,total:2400,unpriced:0});
+  const snap=quickData(newer);
+  assert.equal(snap.total,4);assert.equal(snap.characters,2);assert.equal(snap.last,30000);
+  assert.equal(snap.items.get('potion of soul').count,3);
+  assert.deepEqual(snap.items.get('potion of soul').players.get('nova').times,[21000,30000]);
+  assert.ok(quickDetails(snap.items.get('potion of soul')).includes('Nova · 2 bildirim'));
+  assert.ok(quickDetails(snap.items.get('potion of soul')).includes(clock(21000)));
+  assert.ok(!quickDetails(quickData([{...approved,item:'<b>x',player:'<s>y'}]).items.get('<b>x')).includes('<s>'));
+  current.drops=newer;view=0;rows();
+  assert.ok(!field('#rows').innerHTML.includes('Noise'));
+  assert.ok(field('#rows').innerHTML.includes('3 bildirim'));
+  pricesView();assert.ok(!field('#rows').innerHTML.includes('Noise'));
+  view=2;rows();
+  assert.ok(field('#rows').innerHTML.includes('Olası tekrar'));
+  assert.ok(field('#rows').innerHTML.includes('Belirsiz'));
+  refreshQuick(current);
+  field('#quickButton').dispatch('pointerenter',{pointerType:'mouse'});
+  const gem=quickRows.get('abyss gem');
+  quickList.dispatch('focusin',{target:{closest(){return gem}}});
+  refreshQuick({...current,drops:[...newer,{...approved,item:'Apple',at:76000}]});
+  assert.equal(quickRows.get('abyss gem'),gem);
+  assert.equal(gem['aria-pressed'],'true');
+  assert.equal(quickInfo.total,5);
+  assert.equal(quickInfo.last,76000);
+  assert.ok(field('#quickDetail').innerHTML.includes('Abyss Gem'));
+  assert.deepEqual([...quickTabs.keys()],['','nova','echo']);
+  assert.equal(quickTabs.get('')['aria-pressed'],'true');
+  assert.equal(quickData(newer,[]).characters,2);
+  const team={...current,roster:['Echo','Nova','Aurora','NOVA'],drops:newer};
+  refreshQuick(null);refreshQuick(team);openQuick();
+  assert.deepEqual([...quickTabs.keys()],['','echo','nova','aurora']);
+  assert.equal(quickTabs.get('')['aria-label'],'Toplam · 4 bildirim');
+  assert.equal(quickTabs.get('aurora')['aria-label'],'Aurora · 0 bildirim');
+  const memberEvent=name=>({pointerType:'mouse',target:{closest(){return quickTabs.get(name)}}});
+  quickMembers.dispatch('pointerover',memberEvent('echo'));
+  assert.equal(quickInfo.total,1);
+  assert.equal(quickInfo.last,2000);
+  assert.equal(quickRows.size,1);
+  assert.ok(!field('#quickDetail').innerHTML.includes('Nova'));
+  assert.ok(field('#quickDetail').innerHTML.includes('Echo'));
+  quickMembers.dispatch('focusin',memberEvent('nova'));
+  assert.equal(quickRows.size,2);
+  assert.equal(quickInfo.total,3);
+  assert.equal(quickInfo.last,30000);
+  assert.equal(quickTabs.get('nova')['aria-pressed'],'true');
+  assert.ok(quickRows.get('abyss gem').innerHTML.includes('<img'));
+  assert.ok(quickRows.get('potion of soul').innerHTML.includes(clock(30000)));
+  const novaTab=quickTabs.get('nova'),soul=quickRows.get('potion of soul');
+  refreshQuick({...team,drops:[...newer,{...approved,at:88000}]});
+  assert.equal(quickTabs.get('nova'),novaTab);
+  assert.equal(quickRows.get('potion of soul'),soul);
+  assert.equal(quickInfo.total,4);
+  assert.equal(quickTabs.get('')['aria-label'],'Toplam · 5 bildirim');
+  quickMembers.dispatch('click',memberEvent('aurora'));
+  assert.equal(quickInfo.total,0);
+  assert.equal(quickRows.size,0);
+  assert.ok(field('#quickDetail').innerHTML.includes('Henüz drop bildirimi yok'));
+  quickMembers.dispatch('click',memberEvent(''));
+  assert.equal(quickInfo.total,5);
+  assert.equal(quickInfo.items.get('potion of soul').players.size,2);
+  assert.equal(quickData(newer,['Echo']).total,1);
+  assert.equal(quickData([],['Echo','Nova']).characters,2);
+  refreshQuick(null);assert.equal(field('#quickTray').hidden,true);
+  assert.equal(field('#quick').hidden,true);
 })();`;
 vm.runInContext(script + '\n' + test, context)
-  .then(()=>console.log('Offline panel: farm groups, item rates, prices, dates, reports, costs and repair history passed.'))
+  .then(()=>console.log('Offline panel: farm groups, item rates, prices, reports, costs, party notifications and quick view passed.'))
   .catch(e=>{console.error(e);process.exitCode=1;});

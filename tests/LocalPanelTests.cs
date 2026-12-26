@@ -152,7 +152,7 @@ internal static class LocalPanelTests
         Check(!page.Text.Contains(key) && !page.Header.Contains(key), "no secret in public page");
         string body = page.Text;
         Check(!body.Contains("assets/") && body.Contains("background-image:url(\"data:image/png;base64,"), "embedded scene");
-        Check(body.Split(new [] { "data:image/" }, StringSplitOptions.None).Length == 13, "11 item icons and one atlas");
+        Check(body.Split(new [] { "data:image/" }, StringSplitOptions.None).Length == 38, "36 embedded item entries and atlas");
         Check(page.Header.Contains("Content-Security-Policy:") && page.Header.Contains("connect-src 'self'") &&
             page.Header.Contains("frame-ancestors 'none'") && !page.Header.Contains("Access-Control-Allow-Origin") &&
             page.Text.Contains("<script nonce="), "browser policy");

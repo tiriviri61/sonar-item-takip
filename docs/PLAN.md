@@ -1,4 +1,4 @@
-# Sonar Item Takip · 0.13
+# Sonar Item Takip · 0.16
 
 ## Amaç
 Ekranda zaten görünen ganimet bildirimlerinden yerel bir farm günlüğü tutmak. Oyun belleğine, trafiğe, klavye ve fare girişlerine erişen bir oyun eklentisi yok. Bir satırda adı geçen karakter, item, miktar, saat ve varsa birim fiyat tutulur. İtemin satışını veya envanterden çıkışını izleyen bir muhasebe sistemi değildir.
@@ -23,10 +23,14 @@ Ekranda zaten görünen ganimet bildirimlerinden yerel bir farm günlüğü tutm
 - Eski kayıtların okunması, geçersiz adlar, ayrı tur, son tura devam, tarih süzme ve iki farm arasında yeniden gruplama.
 - Tarayıcı yalnızca bu bilgisayarın yerel bağlantısını kullanır. Geçersiz anahtar, kaynak ve istekleri reddet. Aktif oturumun adını tarayıcıdan değiştirmeye izin verme.
 - Yüksek kayıt sayısında item özetlerini en çok 75 oturumluk gruplarla getir. İnceleme bekleyenleri dışarıda bırak, aynı itemin bilinen ve eksik fiyatlı adetlerini ayır.
-- İzole klasörde kurulum ve kaldırmayı sına. Doğrulanan 0.9, 0.10, 0.11 ve 0.12 uygulamalarını güncelle. Bilinmeyen dosyaları ve kullanıcı günlüklerini koru.
+- İzole klasörde kurulum ve kaldırmayı sına. Doğrulanan 0.9 ile 0.15 arasındaki uygulamaları güncelle. Bilinmeyen dosyaları ve kullanıcı günlüklerini koru.
 - Hasar, HP, MP ve EXP akışıyla karışık 40 dropu sentetik ekranlardan oku. Doğru oyuncu, adet, yinelenen kayıt, atlanan satır ve yanlış eşleşme sayılarını kontrol et. Değişmeyen görüntülerde OCR çalışmadığını sına.
 - Aktif karakter süresini, ücretsiz dakikaları ve paket fiyatlarını oturum düzeyinde hesapla. Tekil tamirlerin aralığını ölç. Stok düşüşleri ile dayanıklılıktan tahmin edilen kullanımları ayrı göster. İzlenmeyen aralıkları doldurma.
 - Yeniden açılışta eski kayıtlar, giderler ve tamir olaylarını koru. Miktar düzeltmesi otomatik sayımı geçersiz kılsın ama ölçümleri silmesin.
+
+- Pencere takibinde üst üste gelen uygulamaların görüntüye karışmadığını, oyun küçültülünce beklemeye geçildiğini ve eski satırların tekrar sayılmadığını kontrol et.
+- Toplam ve üye sekmelerinin eşleştiğini, simgelerin çevrimdışı açıldığını ve belirsiz kayıtların ayrıldığını sına.
+- Geçişte son oturumun kimliği, başlangıcı, süresi ve kayıtları korunsun. Yanlış kapanış kimliğiyle devam etmeyi reddet.
 
 ## Sınırlar
 Esas kayıt zamanı bilgisayarın okuma zamanıdır. Görüntünün kapanması, oyunun küçültülmesi, özdeş satırların ekranı doldurması, çok hızlı kayma veya tanıma hatası kayıp ya da yinelenme yaratabilir. Kullanıcı oyundaki mesajlarla karşılaştırarak kontrol etmelidir.

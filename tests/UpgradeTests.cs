@@ -7,7 +7,7 @@ namespace Sonar
 {
     // Build with Style.cs, Setup.cs, /main:Sonar.UpgradeTests and the new
     // executable embedded as Tracker. Pass the released 0.9 and 0.10 EXEs,
-    // optionally followed by 0.11 and then 0.12. Inputs are never launched.
+    // optionally followed by 0.11, 0.12, 0.13, 0.14 and 0.15. Inputs are never launched.
     internal static class UpgradeTests
     {
         static int checks;
@@ -87,8 +87,8 @@ namespace Sonar
         {
             try
             {
-                if (args.Length < 2 || args.Length > 4)
-                    throw new ArgumentException("Usage: UpgradeTests.exe <0.9 exe> <0.10 exe> [0.11 exe] [0.12 exe]");
+                if (args.Length < 2 || args.Length > 7)
+                    throw new ArgumentException("Usage: UpgradeTests.exe <0.9 exe> <0.10 exe> [0.11 exe] [0.12 exe] [0.13 exe] [0.14 exe] [0.15 exe]");
                 string build = Path.GetFullPath("build");
                 if (!Directory.Exists(build) || (File.GetAttributes(build) & FileAttributes.ReparsePoint) != 0)
                     throw new IOException("Run from the project directory with a local build folder.");
@@ -97,7 +97,10 @@ namespace Sonar
                 Test(root, args[0], "0.9", "0.10");
                 Test(root, args[1], "0.10", "0.9");
                 if (args.Length >= 3) Test(root, args[2], "0.11", "0.10");
-                if (args.Length == 4) Test(root, args[3], "0.12", "0.11");
+                if (args.Length >= 4) Test(root, args[3], "0.12", "0.11");
+                if (args.Length >= 5) Test(root, args[4], "0.13", "0.12");
+                if (args.Length >= 6) Test(root, args[5], "0.14", "0.13");
+                if (args.Length >= 7) Test(root, args[6], "0.15", "0.14");
                 Console.WriteLine("{0} upgrade checks passed.", checks);
                 return 0;
             }

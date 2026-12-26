@@ -28,6 +28,22 @@ internal static class CoreTests
         Check(d.Player == "Ada" && d.Item == "Gümüş Taş" && d.Qty == 3, "Turkish");
         d = Reader.Parse("Nova picked up Magic Stone x2", "");
         Check(d.Item == "Magic Stone" && d.Qty == 2, "picked up");
+        const string party = "Nova got Potion of Soul";
+        d = Reader.Parse(party, "");
+        Check(d != null && d.Player == "Nova" && d.Item == "Potion of Soul" && d.Qty == 0 && d.Review,
+            "party got without quantity needs review");
+        d = Reader.Parse("Nova got Potion of Soul x2", "");
+        Check(d != null && d.Item == "Potion of Soul" && d.Qty == 2 && !d.Review, "party got explicit quantity");
+        Check(Reader.Parse(party, Pattern) == null, "party got does not bypass custom template");
+        var partyReader = new Reader("");
+        partyReader.Feed(new string[0]);
+        var partyRows = partyReader.Feed(new [] {
+            "Picked up Potion of Soul", "Picked up 1056 Coins.", party,
+            "You have lost the [Potion of Soul] item(s), [1] in total.",
+            "Nova got 250 XP", "Nova got 1234 damage", "Nova received 500 damage"
+        });
+        Check(partyRows.Count == 1 && partyRows[0].Text == party && partyRows[0].Review &&
+              partyRows[0].Qty == 0, "party line isolated from pickup, loss and combat notices");
         d = Reader.Parse("Nova received 4x [Magic Stone]", null);
         Check(d.Item == "Magic Stone" && d.Qty == 4, "prefix");
         foreach (string form in new [] { "[Magic Stone]x2", "[ Magic Stone ] × 2", "[Magic Stone](x2)", "x2[Magic Stone]" })
@@ -259,6 +275,36 @@ internal static class CoreTests
         Check(new Book(directory).Runs.Last().Monster == "", "legacy overload still readable");
     }
 
+    static void UpgradeHandoff(string directory)
+    {
+        var b = new Book(directory);
+        var r = b.Begin("Golem","Test","first");
+        var item = Reader.Parse(First,"");
+        b.Save(r,item);
+        b.Finish(r,191);
+        long closed = r.End.Value.Ticks;
+        var restored = new Book(directory);
+        foreach (var invalid in new[] { new { id = "other", at = closed }, new { id = r.Id, at = closed + 1 } })
+        {
+            bool refused = false;
+            try { restored.ResumeLast(invalid.id,invalid.at); } catch (InvalidOperationException) { refused = true; }
+            Check(refused,"handoff refuses stale close");
+        }
+        var active = restored.ResumeLast(r.Id,closed);
+        var snapshot = new Book(directory,true).Runs.Single();
+        Check(snapshot.Id==r.Id && snapshot.Start==r.Start && snapshot.End==null &&
+              snapshot.Drops.Single().Id==item.Id && snapshot.Seconds==191,"handoff same run and history");
+        bool duplicate=false;
+        try { restored.ResumeLast(r.Id,closed); } catch (InvalidOperationException) { duplicate=true; }
+        Check(duplicate,"handoff single use");
+        restored.Tick(active,202);
+        restored.Save(active,Reader.Parse(Second,""));
+        var after = new Book(directory).Runs.Single();
+        Check(after.End==null && after.Seconds==202 && after.Drops.Count==2,"handoff persists");
+        restored.Finish(active,205);
+        Check(new Book(directory).Runs.Single().End.HasValue,"handoff closes normally");
+    }
+
     static void InTestDirectory(Action<string> test)
     {
         string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "test-" + Guid.NewGuid().ToString("N"));
@@ -275,8 +321,30 @@ internal static class CoreTests
     {
         Parsing();
         Frames();
+        var party=new PartyReader("Nova, Lyra");
+        const string potion="Nova got Potion of Soul";
+        Check(party.Feed(new[]{potion},new[]{300},0).Count==0,"party ignores baseline");
+        party.Feed(new[]{potion,"N0va qot Potion of Soul"},new[]{210,350},300);
+        party.Feed(new[]{potion,potion},new[]{191,331},600);
+        party.Feed(new[]{potion,"Nova qot Potion of Soul"},new[]{153,293},900);
+        party.Feed(new[]{potion,potion},new[]{96,236},1300);
+        var only=party.Feed(new[]{potion},new[]{95},2400);
+        Check(only.Count==1 && only[0].Player=="Nova" && only[0].Review && only[0].Qty==0,"vote on one moving row");
+        party.Feed(new[]{potion,potion,potion},new[]{76,320,339},2700);
+        Check(party.Collect(2800,true).Count==2,"two adjacent identical drops survive");
+        Check(party.Collect(3000,true).Count==0,"flush once");
+        var strokes=new PartyReader("Solar, Nova");
+        Check(strokes.PlayerLabel("SoIar")=="Solar" && strokes.PlayerLabel("S0lar")=="S0lar","unique roster stroke only");
+        Check(new PartyReader("Solar, SoIar").PlayerLabel("SoIar")=="SoIar","ambiguous roster preserved");
+        strokes.Feed(new string[0],new int[0],0);
+        strokes.Feed(new[]{"SoIar qot Rainworm"},new[]{300},400);
+        strokes.Feed(new[]{"Nova got Rainworm"},new[]{300},1200);
+        var events=strokes.Collect(3000,true);
+        Check(events.Count==2 && events[0].Player=="Solar" && events[0].Text=="SoIar qot Rainworm" && events[0].Review,
+              "separate known players, preserve raw reading");
         InTestDirectory(Storage);
         InTestDirectory(Labels);
+        InTestDirectory(UpgradeHandoff);
         Console.WriteLine("Core checks passed: " + passed);
     }
 }

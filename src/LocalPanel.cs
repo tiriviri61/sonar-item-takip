@@ -424,6 +424,7 @@ namespace Sonar
                 return new Response { Json = new {
                     id = r.Id, start = Stamp(r.Start), end = r.End.HasValue ? Stamp(r.End.Value) : null,
                     monster = r.Monster, location = r.Location, note = r.Note,
+                    roster = r.End.HasValue ? new string[0] : book.PartyRoster,
                     costs = r.Costs == null ? null : r.Costs.Summary(r.Seconds),
                     repairs = (r.Costs == null ? Enumerable.Empty<Repair>() : r.Costs.Repairs).Select(e => new {
                         second = e.Second, qty = e.Qty, source = e.Durability ? "durability" : "stock",
@@ -431,7 +432,7 @@ namespace Sonar
                     }).ToArray(),
                     seconds = r.Seconds, drops = r.Drops.Select(d => new {
                         id = d.Id, player = d.Player, item = d.Item, at = Stamp(d.At),
-                        qty = d.Qty, price = d.Price, review = d.Review, text = d.Text ?? ""
+                        qty = d.Qty, price = d.Price, review = d.Review, text = d.Text ?? "", alert = d.Alert
                     }).ToArray()
                 } };
             }

@@ -12,8 +12,8 @@ using System.Reflection;
 [assembly:AssemblyCompany("SONARTECH")]
 [assembly:AssemblyProduct("Sonar Item Takip")]
 [assembly:AssemblyTitle("Sonar Item Takip")]
-[assembly:AssemblyVersion("0.13.0.0")]
-[assembly:AssemblyFileVersion("0.13.0.0")]
+[assembly:AssemblyVersion("0.16.0.0")]
+[assembly:AssemblyFileVersion("0.16.0.0")]
 namespace Sonar {
 internal class Ui : Window {
  public const string Bg="#0A0E15", Rail="#0D121B", PanelBg="#111721", Line="#3F3932", Fg="#F5F0E8", Sub="#AFB5C0", Mint="#69E6C4", Gold="#EACA88", Dull="#181D26", Red="#ED9F8E";
@@ -60,6 +60,7 @@ internal class Ui : Window {
   switch(key){
    case "monster":d="M3,2L6,7 10,5H14L18,7 21,2 21,10 19,13V17L14,22H10L5,17V13L3,10Z M7,12L10,13 M17,12L14,13 M10,17H14";break;
    case "pin":d="M12,22C9,18 4,13 4,9A8,8 0 1 1 20,9C20,13 15,18 12,22Z M9,9A3,3 0 1 0 15,9A3,3 0 1 0 9,9Z";break;
+   case "tack":d="M10,3L21,14 M12,5L7,10L3,11L13,21L14,17L19,12 M8,16L2,22";break;
    case "note":d="M3,22L14,11 M6,19L6,14 15,5 22,2 20,10 17,13H14L15,15 11,19Z";break;
    case "folder":d="M2,6Q2,5 3,5H9L12,8H21Q22,8 22,9V19Q22,20 21,20H3Q2,20 2,19Z M2,11H22";break;
    case "browser":d="M2,4H22V20H2Z M2,9H22 M6,6.5H6.2 M9,6.5H9.2 M12,6.5H12.2";break;

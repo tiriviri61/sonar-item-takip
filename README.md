@@ -1,6 +1,6 @@
 # Sonar Item Takip
 
-**SONARTECH · Windows x64 · 0.13 · Önizleme**
+**SONARTECH · Windows x64 · 0.16 · Önizleme**
 
 Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne dönüştüren Türkçe Windows uygulaması. Küçük takip penceresinden farmı başlat. Tarayıcıda aynı canavar ve slottaki turları birlikte incele, karakterlere göre dropları ayır ve saatlik verimi karşılaştır.
 
@@ -14,10 +14,21 @@ Knight Online'da ekranda beliren drop mesajlarını yerel bir farm günlüğüne
 2. Oyunu pencere veya kenarlıksız pencere modunda aç. **Alan seç** ile yalnızca drop satırlarını çevrele. Özel mesajları ve diğer uygulamaları alan dışında bırak. Esc ile vazgeçebilirsin.
 3. **Okuma önizlemesi** metinleri gösterir. Yeşil satırlar eşleşti, sarı satırlar inceleme bekliyor. Gri satırlar eşleşmedi. Önizleme kaydedilmez. Satır biçimi farklıysa mesaj kalıbını düzenle.
 4. Hammer takibi istiyorsan **Tamir alanı** ile aynı pencerede kalan adedi veya silahın dayanıklılık satırını seç. Önizlemede değeri oyunla karşılaştır. **Takibi başlat** düğmesine bas. Canavarı, bölgeyi veya ikisini birlikte gir. İstersen oturuma “Solo” veya “4 kişilik parti” gibi bir not ekle. Son üç farklı farm hızlı seçim için gösterilir.
-5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Uygulama seçili alanı saniyede en fazla beş kez kontrol eder. **Tarayıcıda aç** ile listelere bakabilirsin. Drop alanının üzerini kapatma. Tek ekran kullanıyorsan pencereleri yan yana yerleştir.
+5. Onayladığında takip penceresi küçülür. İlk görüntü başlangıç kabul edilir. Uygulama seçili alanı saniyede en fazla beş kez kontrol eder. **Tarayıcıda aç** ile listelere bakabilirsin. Pencere modunda oyun başka uygulamaların arkasında kalabilir. Oyunu görev çubuğuna küçültme.
 6. Ara verirken **Duraklat** düğmesini kullan. Farmın bittiğinde **Bitir** ile oturumu geçmişe kaydet.
 
 ![Farm bilgileri ve tur seçimi](docs/farm.png)
+
+### Anlık droplar
+
+- Saatin yanındaki **Sonar** simgesine veya takip penceresindeki **Drop bildirimi** sayacına gel. Gizli simgeler **∧** menüsünde olabilir. Tıkla ve listeyi sabitle. Raptiye sabitlemeyi değiştirir, **×** yalnızca listeyi kapatır.
+- **Toplam** bütün partinin son drop saatini ve bildirim sayısını her eşya için gösterir. Bir eşyanın üzerine gelince hangi karaktere kaç bildirim gittiğini ve en son ne zaman geldiğini görürsün. Karakterin adına tıklayınca liste o üyeye süzülür. Kaydedilen üyeler drop almadıklarında da görünür.
+- Tarayıcıdaki **Anlık droplar** düğmesi aynı oturumu açar. Karakter sekmesinden seçim yap, eşyanın üzerine gel veya klavyeyle odaklan. İsim ve simge [yerel katalogdan](docs/ARTWORK.md) okunur. Bilinmeyen simge yerine çizgi görünür. Aksesuar veya silah seviyesi yalnızca metinde yazıyorsa gösterilir.
+- 0.15 çalışırken 0.16 taşınabilir kopyası salt okunur hızlı bakış moduna geçer. Bu mod yalnızca eski Sonar günlüğünü izler ve kayıt programıyla birlikte kapanır. 0.16 ekran okuyucusu ve yeni tarayıcı paneli, 0.15 kapandıktan sonra 0.16'yı normal açtığında kullanılır.
+
+### Sürüm değiştirirken
+
+Normal kapatmada mevcut oturum geçmişe kaydedilir. Canlı sürüm geçişini yöneten başlatıcı, eski uygulama kapandıktan ve günlük yedeklendikten sonra `--continue-session <oturum-kimliği> <kapanış-ticks>` ile aynı kaydı sürdürebilir. Bunun için son kapanışın kimliği, zamanı ve kayıtlı parti alanı doğrulanır. Uygulama yalnızca tek bir açık Knight Online penceresiyle devam eder. Kapanış ile yeni ilk kare arasındaki süre aktif süreye eklenmez. Geçiş sırasında görünmüş bildirimler kaçabilir. Varsayılan açılış kendiliğinden takip başlatmaz.
 
 ### Ara verirken ve slot değiştirirken
 
@@ -47,7 +58,7 @@ Başlangıçta bir karakter varsayılır. Genie kullanmıyorsan karakter sayıs�
 - Her uygulama açılışında önce **Alan seç** veya **Alanı değiştir** ile drop penceresini doğrula. **Tamir alanı** için yalnız bir karakterde bir sayaç seçebilirsin. Seçimden sonra değeri ekranda göstermek için üç saniyen var. Bu alan uygulama kapatılınca unutulur.
 - **Kalan Hammer adedi** için yalnız sayıyı çevrele. Kararlı 30 → 29 değişimi bir kullanım olarak kayda girer. Stok artışı gider yazılmaz. İlk okuma, kaybolan son sayı, belirsiz sıçramalar ve uzun görünürlük kesintileri kullanım olarak yorumlanmaz. Stok taşıma ile gerçek harcama ayırt edilemez.
 - **Silah dayanıklılığı** için örneğin `150 / 5000` satırını seç. Aynı üst sınırda düşük seviyeden en az %95 doluluğa doğrulanmış dönüş **tahmini** bir tamirdir. Otomatik ve elle tamir ayırt edilemez. Eşikler yazılımın okuma filtresidir. Gerçek tamir için sabit dakika varsayılmaz.
-- Sayaç ve drop alanı görünür kalsın. Ekran kapandığında, pencere örtüldüğünde, yazı çok küçük olduğunda veya sayaç sadece imleç üzerindeyken çıktığında ölçüm kaçabilir. Zamanlar okumanın doğrulandığı andır. Ölçümsüz sürede kesin Hammer adedi üretilmez. İki alanın da doğruluğunu ilk turda oyunla karşılaştır.
+- Sayaç ve drop alanı oyun içinde görünür kalsın. Oyun görüntü üretmediğinde, yazı çok küçük olduğunda veya sayaç sadece imleç üzerindeyken çıktığında ölçüm kaçabilir. Zamanlar okumanın doğrulandığı andır. Ölçümsüz sürede kesin Hammer adedi üretilmez. İki alanın da doğruluğunu ilk turda oyunla karşılaştır.
 - **Harcanan Hammer adedi** alanına bildiğin toplamı girersen hesapta bu değer kullanılır. Boş bırakırsan otomatik sayım geri gelir. Ham ölçüm geçmişi korunur. CSV yalnız drop satırlarını içerir.
 
 Paketler için [Genie rehberi](https://pvpers.gg/konu/knight-online-genie-kullanim-rehberi.542/) ve [Hammer kullanım bilgisi](https://www.kocuce.com.tr/konu/knight-online-genie-hammer-nedir.1776/) esas alındı. Fiyatlar örnektir ve panelden değiştirilebilir. Sunucudaki tamir aralığını canlı oyunda doğrulamadık.
@@ -58,7 +69,7 @@ Paketler için [Genie rehberi](https://pvpers.gg/konu/knight-online-genie-kullan
 
 **Coin / saat** ve **Item / saat** düğmeleri karşılaştırmayı seçtiğin ölçüte göre sıralar. Bir kartın **Detaylar** bölümünde aynı slottaki turları yan yana inceleyebilirsin. Canlı takipteki basamaklı çizgi her onaylı kayıttan sonra toplam değeri veya adedi gösterir. Sağdaki halka grafik onaylanmış itemlerin karakterlere göre dağılımını gösterir. Bir karaktere tıklayarak grafiği ve listeyi filtreleyebilirsin.
 
-Apostle, Troll ve Harpy için farklı sahneler var. Diğer canavarlar genel bir manzarayla gösterilir. Bu sürüm 11 itemi tam adıyla görsele bağlar. Eşleşmeyen item adı ve adedi korunur, görsel yerinde çizgi görünür. [Görsel kaynakları ve simge listesi](docs/ARTWORK.md)
+Apostle, Troll ve Harpy için farklı sahneler var. Diğer canavarlar genel bir manzarayla gösterilir. Bu sürüm 36 itemi tam adıyla görsele bağlar. Eşleşmeyen item adı ve adedi korunur, görsel yerinde çizgi görünür. [Görsel kaynakları ve simge listesi](docs/ARTWORK.md)
 
 
 **Tarayıcıda aç** düğmesi, aynı bilgisayardaki varsayılan tarayıcıyı açar. Adres yalnızca yerel bilgisayarda çalışır. Tarayıcıyı kapatabilirsin, Windows uygulaması takibe devam eder. Uygulamayı kapatırsan bağlantı sona erer. Sonraki açılışta düğmeyi yeniden kullan.
@@ -72,6 +83,18 @@ Apostle, Troll ve Harpy için farklı sahneler var. Diğer canavarlar genel bir 
 Kaynak arşivini açıp [örnek paneli](src/Panel.html) tarayıcıda çalıştırarak dört kurgusal oturumu inceleyebilirsin. Panel dosyasıyla birlikte `src/assets` klasörünü de koru. Derlenmiş uygulamaya tüm görseller dahildir. Örnek karakterler ve fiyatlar kurgusaldır. Dosya önizlemesinde kişisel günlüğe erişim yoktur.
 
 ![Örnek verilerle canlı panel](docs/live.png)
+
+## Mor parti bildirimleri
+
+0.16 aynı anda iki farklı satırda beliren aynı bildirimi ayrı işler. Sabit kalan, kayan veya kısa süre kaybolan bir satırı yeniden saymamak için konum ve metin karşılaştırılır. İlk kare başlangıç kabul edilir. Hiç değişmeden aynı yerde birbirini izleyen iki aynı mesaj tek görünebilir. Eski sürümlerde konum kaydı yoktur. Eski onaysız parti bildirimlerinde aynı karakter ve eşyanın en fazla 4 saniye arayla yinelenmesi, ilk kayıttan itibaren en çok 6,5 saniyelik aralıkta olası tekrar olarak ayrılır. Gerçekten peş peşe düşen bir eşya da bu gruba girebilir. Bu işlem eski günlük dosyasını değiştirmez.
+
+**İnceleme** bölümünde olası tekrarları ve belirsiz okumaları kontrol edebilirsin. Bu satırlar hızlı toplamı etkilemez. Bildirim sayısı envantere giren toplam adet değildir.
+
+**Mesaj kalıbı → Parti dropları** düğmesi `{player} got {item}` kalıbını seçer. Parti üyelerini yazıp **Kalıbı kaydet** düğmesine bas. Bu ayarlar bilgisayarda kalır. Her yeni turda canavar ve konumu seçip **Takibi başlat** yeterli. Günlüğü oyunun içinde açık tut.
+
+Bu modda sağ alttaki mor satırlar Windows’un yerel metin tanıma özelliğiyle okunur. Bir satır kayarken konumu ve farklı okumaları karşılaştırılır. Eşleşen parti adı tercih edilir. Büyük I ile küçük l karıştığında yalnızca parti listesinde tek bir eşleşme varsa listedeki yazım kullanılır. Seçilen okumanın ham metni kayıtta korunur. Harici yapay zekâ hizmeti veya sürekli sohbet bağlantısı gerekmez.
+
+Örneğin `Picked up Potion of Soul` ve `Nova got Potion of Soul` peş peşe geldiğinde yalnızca karakter adı olan satır bildirim oluşturur. **Drop bildirimi** sayacı ve tarayıcıdaki **Adetsiz bildirimler** tablosu, miktar yazmayan bu satırları gösterir. Bunlar kesin adet ve gelir hesabına katılmaz. **İnceleme** bölümünde özgün okumayı görebilir ve miktar biliniyorsa kaydı onaylayabilirsin. Coin, hasar ve tüketim satırları bu özete eklenmez. Oyun içi paneller, hızlı kaydırma veya farklı yazı renkleri kayıt kaybına yol açabilir.
 
 ## Yoğun farmda okuma
 
@@ -109,7 +132,11 @@ Satırlar farklıysa **Mesaj kalıbı → Özel kalıp** alanında oyundaki sabi
 
 Windows'un yerel OCR motoru, .NET Framework 4.8 ve bir OCR dili gerekir. Windows 11 x64 üzerinde sentetik renkli satırlarla sınanmıştır. Gerçek oyun yazısı, ekran ölçeği ve çoklu monitör davranışı için kullanıcı doğrulaması gerekir. Çok hızlı kayan metinler, üst üste binen pencereler, satır kaymaları, iki satıra bölünmüş mesajlar ve tamamen aynı görüntüye yol açan tekrarlar eksik veya fazla kayda yol açabilir.
 
-Seçilen bölge ekran koordinatlarına bağlıdır. Okuma sırasında bölgenin köşeleri ve merkezi farklı bir pencere gösterirse okuma bekler. Bu kontrol her örtüşmeyi yakalayamaz. Pencereyi taşır, yeniden açar veya ölçeği değiştirirsen bölgeyi yeniden seç. Başka işlere geçmeden önce takibi duraklat. Devam edildiğinde ilk görüntü yeniden başlangıç kabul edilir.
+**Pencere** modunda Windows Graphics Capture yalnızca seçilen Knight Online penceresine bağlanır. Windows’un yakalama çerçevesi görünebilir. Uygulama oyun görüntüsünden günlük ve varsa sayaç alanını bellekte keser. OCR sadece bu bölgelerde çalışır. Oyun penceresinin önüne başka uygulamalar açabilirsin. Başka uygulamaların içerikleri oyun karesine eklenmez. Pencere aynı boyutta taşınırsa seçim onu izler. Çözünürlük, arayüz yerleşimi veya ölçek değişirse alanı yeniden seç.
+
+Oyun görüntü üretmiyorsa, küçültüldüyse veya yakalama engellenmişse mesaj kaçabilir. Küçültülen oyunu geri getirince Sonar aynı pencereden yeni görüntü bekler. Yeni başlangıçta ekranda kalan eski mesajlar yeniden sayılmaz. Oyunun kendi içindeki menüler günlüğü örtmemeli. Oturum süresi okuma beklerken ilerleyebilir. Ara verirken takibi duraklat.
+
+**Mesaj kalıbı → Knight Online penceresini arka planda oku** ayarı başlangıçta açıktır. Pencere yakalama için Windows 10 sürüm 1903 veya üzeri gerekir. Özellik kullanılamazsa kendiliğinden masaüstü okumaya geçilmez. Takibi duraklatıp bu ayarı kapatırsan önceki **Ekran** modu yalnızca görünen masaüstü alanını izler. Bu modda günlük başka pencerelerin altında kalmamalı. Kaynak değişikliğinde alanı yeniden seç.
 
 Ekran görüntüleri bellekte işlenir. Uygulama bunları diske yazmaz, ağa göndermez. Oyun belleği veya ağ trafiği okunmaz, oyuna girdi gönderilmez. Tarayıcı paneli 127.0.0.1 üzerinde rastgele bir port ve geçici erişim anahtarı kullanır. Panel adresini paylaşma. Mesaj kalıbına uyan satır metni, karakter adları, farm bilgileri, ayarlar ve fiyatlar yerel olarak `%LOCALAPPDATA%\Sonartech\ItemTakip\Data` klasöründe tutulur. Günlük şifreli değildir. Rapordan kaldırılan satır işlem geçmişinde kalır. Uygulamayı kapattıktan sonra kişisel kayıtları ayrıca yönetebilirsin. Otomatik bulut yedeklemesi yoktur.
 
@@ -117,7 +144,7 @@ Ekran görüntüleri bellekte işlenir. Uygulama bunları diske yazmaz, ağa gö
 
 ![SONARTECH kurulum ekranı](docs/setup.png)
 
-Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9, 0.10, 0.11 veya 0.12 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. 0.13 eski kayıtları okur. Giderli kayıtlar 0.11 ve daha eski uygulamalarda açılmaz. Önceki sürüme dönmek istiyorsan ilk kullanım öncesinde veri klasörünü yedekle. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
+Hedef klasör `%LOCALAPPDATA%\Programs\SONARTECH\Sonar Item Takip`. Orijinal 0.9, 0.10, 0.11, 0.12, 0.13, 0.14 veya 0.15 sürümünü güncellemek için uygulamayı kapatıp yeni pakette **Güncelle** düğmesine bas. 0.16 eski kayıtları okur. Giderli kayıtlar 0.11 ve daha eski uygulamalarda açılmaz. Önceki sürüme dönmek istiyorsan ilk kullanım öncesinde veri klasörünü yedekle. Kurulum tanımadığı uygulama dosyasını değiştirmez. Otomatik başlangıç ve sistem servisi eklenmez. Kaldırmak için uygulamayı kapat, aynı kurulum paketini açıp **Kaldır** seçeneğini kullan. Kullanıcı kayıtları korunur. Taşınabilir kopya ayrı çalıştırılabilir.
 
 ## Kaynaktan derleme
 
@@ -127,7 +154,7 @@ Windows x64, PowerShell, yerleşik .NET Framework C# derleyicisi ve Windows WinM
 .\build.ps1 -Test -Preview
 ~~~
 
-Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski orijinal uygulama dosyaları varsa `-Previous09`, `-Previous10`, isteğe bağlı `-Previous11` ve `-Previous12` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
+Derleme çıktısı `out`, geçici test verileri `build` altındadır. Denemeler gerçek oyun penceresine bağlanmaz. Sentetik OCR satırları, tekrarlı kayıtlar, kapanma sonrası kurtarma, 10.000 satırlık geçmiş, CSV, ekran çizimleri ve izole klasöre kurulum sınanır. Node.js varsa ek olarak `node tests/PanelTests.js` ile tarayıcı panelinin örnek veri testlerini çalıştırabilirsin. Eski orijinal uygulama dosyaları varsa `-Previous09`, `-Previous10`, isteğe bağlı `-Previous11`, `-Previous12`, `-Previous13`, `-Previous14` ve `-Previous15` parametrelerine mutlak dosya yollarını vererek yalıtılmış güncelleme ve geri alma testlerini de çalıştırabilirsin. Klasik derleyiciyle yapılan farklı derlemelerin özetleri farklı olabilir.
 
 [Ürün ve test planı](docs/PLAN.md)
 
